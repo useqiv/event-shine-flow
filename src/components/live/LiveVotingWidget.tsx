@@ -133,96 +133,91 @@ export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
               Top Contestants
             </div>
             <span className="text-xs text-muted-foreground">
-              Ranked by votes
+              Swipe to see more
             </span>
           </div>
 
-          <div className="rounded-xl border border-border/70 bg-secondary/20 divide-y divide-border/60 overflow-hidden">
-            {rankedContestants.map((contestant, index) => {
-              const percentage = (contestant.vote_count / maxVotes) * 100;
-              const isAnimating = animatingVotes[contestant.id];
-              const isTopThree = index < 3;
+          <div className="-mx-1 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scrollbar-thin pb-1">
+            <div className="flex gap-3 px-1 min-w-max">
+              {rankedContestants.map((contestant, index) => {
+                const percentage = (contestant.vote_count / maxVotes) * 100;
+                const isAnimating = animatingVotes[contestant.id];
+                const isTopThree = index < 3;
 
-              return (
-                <div
-                  key={contestant.id}
-                  className={cn(
-                    "relative px-3 py-3 sm:px-4 transition-colors",
-                    isAnimating && "bg-green-500/10",
-                    index === 0 && "bg-amber-500/5"
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={cn(
-                        "h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shrink-0",
-                        index === 0 && "bg-yellow-500 text-white",
-                        index === 1 && "bg-slate-400 text-white",
-                        index === 2 && "bg-amber-700 text-white",
-                        !isTopThree && "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {index + 1}
-                    </div>
-
-                    <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-full overflow-hidden bg-muted shrink-0 ring-1 ring-border/60">
-                      {contestant.photo_url ? (
-                        <img
-                          src={contestant.photo_url}
-                          alt={contestant.name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="h-full w-full flex items-center justify-center">
-                          <User className="h-5 w-5 text-muted-foreground" />
+                return (
+                  <div
+                    key={contestant.id}
+                    className={cn(
+                      "w-[168px] sm:w-[188px] shrink-0 snap-start rounded-xl border border-border/70 bg-card p-3 transition-all",
+                      isAnimating && "ring-2 ring-green-500 bg-green-500/10",
+                      index === 0 && "border-yellow-500/40 bg-yellow-500/5"
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-2.5">
+                      <div className="relative">
+                        <div className="h-12 w-12 rounded-full overflow-hidden bg-muted ring-1 ring-border/60">
+                          {contestant.photo_url ? (
+                            <img
+                              src={contestant.photo_url}
+                              alt={contestant.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="h-full w-full flex items-center justify-center">
+                              <User className="h-5 w-5 text-muted-foreground" />
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-medium text-sm sm:text-base truncate">
-                          {contestant.name}
-                        </p>
-                        <span
+                        <div
                           className={cn(
-                            "text-sm font-semibold tabular-nums shrink-0 transition-all",
-                            isAnimating && "text-green-600 scale-105"
+                            "absolute -top-1 -left-1 h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold",
+                            index === 0 && "bg-yellow-500 text-white",
+                            index === 1 && "bg-slate-400 text-white",
+                            index === 2 && "bg-amber-700 text-white",
+                            !isTopThree && "bg-muted text-muted-foreground ring-1 ring-border"
                           )}
                         >
-                          {voteDisplayMode === 'progress_bar'
-                            ? `${Math.round(percentage)}%`
-                            : contestant.vote_count.toLocaleString()}
-                        </span>
+                          {index + 1}
+                        </div>
                       </div>
 
-                      <div className="mt-1.5">
-                        {voteDisplayMode === 'progress_bar' ? (
-                          <Progress
-                            value={percentage}
-                            className={cn(
-                              "h-2",
-                              isAnimating && "bg-green-200"
-                            )}
-                          />
-                        ) : (
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div
-                              className={cn(
-                                "h-full rounded-full transition-all duration-500",
-                                index === 0 ? "bg-yellow-500" : "bg-primary/70",
-                                isAnimating && "bg-green-500"
-                              )}
-                              style={{ width: `${Math.max(percentage, 4)}%` }}
-                            />
-                          </div>
+                      <span
+                        className={cn(
+                          "text-sm font-semibold tabular-nums transition-all",
+                          isAnimating && "text-green-600 scale-105"
                         )}
-                      </div>
+                      >
+                        {voteDisplayMode === 'progress_bar'
+                          ? `${Math.round(percentage)}%`
+                          : contestant.vote_count.toLocaleString()}
+                      </span>
                     </div>
+
+                    <p className="font-medium text-sm truncate mb-2" title={contestant.name}>
+                      {contestant.name}
+                    </p>
+
+                    {voteDisplayMode === 'progress_bar' ? (
+                      <Progress
+                        value={percentage}
+                        className={cn("h-2", isAnimating && "bg-green-200")}
+                      />
+                    ) : (
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all duration-500",
+                            index === 0 ? "bg-yellow-500" : "bg-primary/70",
+                            isAnimating && "bg-green-500"
+                          )}
+                          style={{ width: `${Math.max(percentage, 4)}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
 
