@@ -12,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CountdownTimer } from '@/components/ui/countdown-timer';
 import { ShareButtons } from '@/components/ui/share-buttons';
 import { FollowButton } from '@/components/FollowButton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { LiveContestView } from '@/components/live/LiveContestView';
 import PaymentModal from '@/components/PaymentModal';
 import CurrencyDisplay from '@/components/ui/currency-display';
@@ -591,162 +591,160 @@ const PublicContest = () => {
         </footer>
       </div>
 
-      {/* Vote Selection Dialog */}
-      <Dialog open={isVoteSelectionOpen} onOpenChange={closeVoteDialog}>
-        <DialogContent className="w-full max-w-none rounded-none border-x-0 sm:max-w-md sm:rounded-lg sm:border-x px-4 sm:px-6">
-          <DialogHeader>
-            <DialogTitle>
+      {/* Vote Selection Sheet */}
+      <Sheet open={isVoteSelectionOpen} onOpenChange={closeVoteDialog}>
+        <SheetContent
+          side="bottom"
+          className="inset-x-0 w-full max-w-none p-0 gap-0 rounded-t-2xl max-h-[92dvh] flex flex-col overflow-hidden"
+        >
+          <SheetHeader className="px-4 pt-4 pb-2 pr-12 text-left shrink-0">
+            <SheetTitle className="text-base leading-snug">
               {freeVoteSuccess ? 'Vote confirmed' : `Vote for ${selectedContestant?.name}`}
-            </DialogTitle>
+            </SheetTitle>
             {!freeVoteSuccess && (
-            <DialogDescription>
-              {isFreeVoting
-                ? 'Cast your free vote for this contestant'
-                : 'Select the number of votes you want to cast'}
-            </DialogDescription>
+              <SheetDescription>
+                {isFreeVoting
+                  ? 'Cast your free vote for this contestant'
+                  : 'Select the number of votes you want to cast'}
+              </SheetDescription>
             )}
-          </DialogHeader>
-          
+          </SheetHeader>
+
           {freeVoteSuccess && selectedContestant ? (
-            <VoteSuccessContent
-              contestantName={selectedContestant.name}
-              onDone={() => closeVoteDialog(false)}
-              primaryColor={primaryColor}
-            />
+            <div className="px-4 pb-4 overflow-y-auto">
+              <VoteSuccessContent
+                contestantName={selectedContestant.name}
+                onDone={() => closeVoteDialog(false)}
+                primaryColor={primaryColor}
+              />
+            </div>
           ) : (
-          <div className="space-y-4 py-4">
-            {isFreeVoting ? (
-              <p className="text-sm text-muted-foreground">
-                You can cast 1 free vote for this contestant.
-              </p>
-            ) : (
             <>
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-              {normalizedVoteOptions.map((option) => (
-                <Button
-                  key={option.vote_quantity}
-                  variant={voteQuantity === option.vote_quantity ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => {
-                    setVoteQuantity(option.vote_quantity);
-                    setVoteQuantityDraft(String(option.vote_quantity));
-                  }}
-                  className="h-9 px-2 text-sm font-medium"
-                  style={voteQuantity === option.vote_quantity ? { backgroundColor: primaryColor } : undefined}
-                >
-                  {option.vote_quantity}
-                </Button>
-              ))}
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="custom-vote-quantity-public">
-                Custom votes (minimum {minimumVoteQuantity})
-              </label>
-              <p className="text-xs text-muted-foreground">
-                You can enter any number of votes, but it must be at least {minimumVoteQuantity}.
-              </p>
-              <Input
-                id="custom-vote-quantity-public"
-                type="number"
-                min={1}
-                step={1}
-                value={voteQuantityDraft}
-                placeholder={String(minimumVoteQuantity)}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  setVoteQuantityDraft(next);
+              <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 space-y-3">
+                {isFreeVoting ? (
+                  <p className="text-sm text-muted-foreground">
+                    You can cast 1 free vote for this contestant.
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {normalizedVoteOptions.map((option) => (
+                        <Button
+                          key={option.vote_quantity}
+                          variant={voteQuantity === option.vote_quantity ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => {
+                            setVoteQuantity(option.vote_quantity);
+                            setVoteQuantityDraft(String(option.vote_quantity));
+                          }}
+                          className="h-8 px-1 text-xs font-medium tabular-nums"
+                          style={voteQuantity === option.vote_quantity ? { backgroundColor: primaryColor } : undefined}
+                        >
+                          {option.vote_quantity.toLocaleString()}
+                        </Button>
+                      ))}
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium" htmlFor="custom-vote-quantity-public">
+                        Custom votes (minimum {minimumVoteQuantity})
+                      </label>
+                      <p className="text-xs text-muted-foreground">
+                        Enter any number of votes at least {minimumVoteQuantity}.
+                      </p>
+                      <Input
+                        id="custom-vote-quantity-public"
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={voteQuantityDraft}
+                        placeholder={String(minimumVoteQuantity)}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          setVoteQuantityDraft(next);
 
-                  if (!next) return;
-                  const parsed = Math.floor(Number(next));
-                  if (!Number.isFinite(parsed) || parsed <= 0) return;
-                  setVoteQuantity(parsed);
-                }}
-              />
-            </div>
-            </>
-            )}
-            
-            {/* Currency Selection - paid contests only */}
-            {!isFreeVoting && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <ArrowRightLeft className="h-4 w-4" />
-                  Pay in different currency
-                </label>
-                <LiveRatesIndicator isLive={isLive} lastUpdated={lastUpdated} />
+                          if (!next) return;
+                          const parsed = Math.floor(Number(next));
+                          if (!Number.isFinite(parsed) || parsed <= 0) return;
+                          setVoteQuantity(parsed);
+                        }}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {!isFreeVoting && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-medium flex items-center gap-2">
+                        <ArrowRightLeft className="h-4 w-4" />
+                        Pay in different currency
+                      </label>
+                      <LiveRatesIndicator isLive={isLive} lastUpdated={lastUpdated} />
+                    </div>
+                    <CurrencySelector
+                      value={effectivePaymentCurrency}
+                      onValueChange={(value) => setPaymentCurrency(value)}
+                    />
+                    {effectivePaymentCurrency !== contestCurrency && (
+                      <p className="text-xs text-muted-foreground">
+                        Original price: {formatCurrency(totalAmount, contestCurrency)}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {isFreeVoting && !user && (
+                  <GuestVoteEmailField
+                    id="guest-vote-email-public"
+                    value={guestEmail}
+                    onChange={setGuestEmail}
+                  />
+                )}
+
+                {!isFreeVoting && !user && (
+                  <p className="text-sm text-muted-foreground text-center">
+                    You'll need to provide your email address on the next step
+                  </p>
+                )}
               </div>
-              <CurrencySelector
-                value={effectivePaymentCurrency}
-                onValueChange={(value) => setPaymentCurrency(value)}
-              />
-              {effectivePaymentCurrency !== contestCurrency && (
-                <p className="text-xs text-muted-foreground">
-                  Original price: {formatCurrency(totalAmount, contestCurrency)}
-                </p>
-              )}
-            </div>
-            )}
-            
-            <div className="p-4 bg-muted rounded-lg space-y-2">
-              {isFreeVoting ? (
+
+              <div className="shrink-0 border-t bg-background px-4 py-3 space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Total Amount</span>
-                  <Badge variant="secondary" className="text-base">Free</Badge>
+                  <span className="text-sm text-muted-foreground">
+                    {isFreeVoting
+                      ? 'Total Amount'
+                      : effectivePaymentCurrency !== contestCurrency
+                        ? 'You Pay'
+                        : 'Total Amount'}
+                  </span>
+                  {isFreeVoting ? (
+                    <Badge variant="secondary" className="text-base">Free</Badge>
+                  ) : (
+                    <span className="text-lg font-bold">
+                      {formatCurrency(Math.ceil(convertedAmount * 100) / 100, effectivePaymentCurrency)}
+                    </span>
+                  )}
                 </div>
-              ) : (
-                <>
-              {effectivePaymentCurrency !== contestCurrency && (
-                <div className="flex justify-between items-center text-sm text-muted-foreground">
-                  <span>Original ({contestCurrency})</span>
-                  <span>{formatCurrency(totalAmount, contestCurrency)}</span>
-                </div>
-              )}
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">
-                  {effectivePaymentCurrency !== contestCurrency ? 'You Pay' : 'Total Amount'}
-                </span>
-                <span className="text-xl font-bold">
-                  {formatCurrency(Math.ceil(convertedAmount * 100) / 100, effectivePaymentCurrency)}
-                </span>
+                {!isFreeVoting && effectivePaymentCurrency !== contestCurrency && (
+                  <p className="text-xs text-muted-foreground text-right -mt-2">
+                    Original {formatCurrency(totalAmount, contestCurrency)} · includes fees
+                  </p>
+                )}
+                <Button
+                  className="w-full h-10"
+                  onClick={isFreeVoting ? handleFreeVote : handleProceedToPayment}
+                  disabled={isFreeVoting ? vote.isPending : voteQuantity < minimumVoteQuantity}
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {isFreeVoting
+                    ? (vote.isPending ? 'Processing...' : 'Cast Vote')
+                    : 'Proceed to Payment'}
+                </Button>
               </div>
-              {effectivePaymentCurrency !== contestCurrency && (
-                <p className="text-xs text-muted-foreground text-right">
-                  Converted rate (includes fees)
-                </p>
-              )}
-                </>
-              )}
-            </div>
-
-            {isFreeVoting && !user && (
-              <GuestVoteEmailField
-                id="guest-vote-email-public"
-                value={guestEmail}
-                onChange={setGuestEmail}
-              />
-            )}
-
-            {!isFreeVoting && !user && (
-              <p className="text-sm text-muted-foreground text-center">
-                You'll need to provide your email address on the next step
-              </p>
-            )}
-            
-            <Button 
-              className="w-full" 
-              onClick={isFreeVoting ? handleFreeVote : handleProceedToPayment}
-              disabled={isFreeVoting ? vote.isPending : voteQuantity < minimumVoteQuantity}
-              style={{ backgroundColor: primaryColor }}
-            >
-              {isFreeVoting
-                ? (vote.isPending ? 'Processing...' : 'Cast Vote')
-                : 'Proceed to Payment'}
-            </Button>
-          </div>
+            </>
           )}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       {/* Payment Modal */}
       {selectedContestant && contest && (
