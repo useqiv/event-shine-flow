@@ -501,6 +501,14 @@ const ContestDetail = () => {
                 <Badge variant="secondary" className="text-lg px-4 py-2">Voting opens soon</Badge>
               </div>
             )}
+            {(contest as any).is_live_voting && !isEnded && !hasNotStarted && (
+              <div className="absolute top-4 right-4">
+                <Badge className="bg-red-500 text-white animate-pulse text-sm px-3 py-1.5">
+                  <Radio className="h-3.5 w-3.5 mr-1.5" />
+                  LIVE NOW
+                </Badge>
+              </div>
+            )}
           </div>
           <CardContent className="p-6">
             <div className={`mb-4 flex min-w-0 items-start gap-3 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>
@@ -540,22 +548,27 @@ const ContestDetail = () => {
           </CardContent>
         </Card>
 
-        {/* Live Voting Mode Toggle - Only show when contest has live voting enabled */}
+        {/* Live Voting Mode Toggle - visible in both Live and Grid/Standard */}
         {(contest as any).is_live_voting && !contestantsLoading && contestants && contestants.length > 0 && (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Radio className="h-5 w-5 text-red-500" />
-              <span className="font-medium">This contest has live voting enabled</span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              {!isEnded && !hasNotStarted && (
+                <Badge className="bg-red-500 text-white animate-pulse shrink-0">
+                  <Radio className="h-3 w-3 mr-1" />
+                  LIVE NOW
+                </Badge>
+              )}
+              <span className="font-medium">Live Voting</span>
             </div>
-            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'live' | 'standard')}>
-              <TabsList>
-                <TabsTrigger value="live" className="flex items-center gap-1">
+            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'live' | 'standard')} className="w-full sm:w-auto">
+              <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
+                <TabsTrigger value="live" className="flex items-center justify-center gap-1">
                   <Radio className="h-3 w-3" />
-                  Live View
+                  Live
                 </TabsTrigger>
-                <TabsTrigger value="standard" className="flex items-center gap-1">
+                <TabsTrigger value="standard" className="flex items-center justify-center gap-1">
                   <LayoutGrid className="h-3 w-3" />
-                  Standard
+                  Grid
                 </TabsTrigger>
               </TabsList>
             </Tabs>

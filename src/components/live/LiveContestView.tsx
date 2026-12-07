@@ -69,21 +69,16 @@ export const LiveContestView: React.FC<LiveContestViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Live Indicator */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Badge variant="default" className="bg-red-500 animate-pulse">
-            <Radio className="h-3 w-3 mr-1" />
-            LIVE NOW
-          </Badge>
-          <span className="text-sm text-muted-foreground">
-            {contestants.length} contestants competing
-          </span>
-        </div>
+      {/* Live view meta - LIVE NOW badge lives on parent so it also shows in Grid */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <span className="text-sm text-muted-foreground">
+          {contestants.length} contestants competing
+        </span>
         {streamUrl && (
           <Button
             variant="ghost"
             size="sm"
+            className="self-start sm:self-auto"
             onClick={() => setIsStreamExpanded(!isStreamExpanded)}
           >
             {isStreamExpanded ? (
