@@ -1,10 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useFlutterwavePayment } from '@/hooks/usePayments';
 import { usePaymentFees } from '@/hooks/usePaymentFees';
@@ -261,21 +260,26 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   const influencerLinkId = localStorage.getItem(REFERRAL_LINK_ID_KEY) || undefined;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Complete Payment</DialogTitle>
-          <DialogDescription>
-            {type === 'vote' ? `Purchase ${itemDetails.vote_quantity} vote(s)` : `Purchase ${itemDetails.ticket_quantity} ticket(s)`}
-          </DialogDescription>
-        </DialogHeader>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="inset-x-0 w-full max-w-none p-0 gap-0 rounded-t-2xl max-h-[92dvh] flex flex-col overflow-hidden sm:mx-auto sm:max-w-lg"
+      >
+        <SheetHeader className="px-4 pt-4 pb-2 pr-12 text-left shrink-0">
+          <SheetTitle className="text-base sm:text-lg">Complete Payment</SheetTitle>
+          <SheetDescription className="text-sm">
+            {type === 'vote'
+              ? `Purchase ${itemDetails.vote_quantity} vote(s)`
+              : `Purchase ${itemDetails.ticket_quantity} ticket(s)`}
+          </SheetDescription>
+        </SheetHeader>
 
-        <div className="py-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 space-y-3">
           {/* Currency Selection */}
-          <div className="mb-4 space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
               <label className="text-sm font-medium flex items-center gap-2">
-                <ArrowRightLeft className="h-4 w-4" />
+                <ArrowRightLeft className="h-4 w-4 shrink-0" />
                 Pay in different currency
               </label>
               <LiveRatesIndicator isLive={isLive} lastUpdated={lastUpdated} />
@@ -287,7 +291,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
           </div>
 
           {/* Price Summary */}
-          <div className="mb-4 p-4 bg-muted rounded-lg space-y-2">
+          <div className="p-3 bg-muted rounded-lg space-y-1.5">
             {selectedCurrency !== baseCurrency && (
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Original ({baseCurrency})</span>
@@ -314,8 +318,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
               </div>
             )}
             <div className="flex justify-between pt-2 border-t">
-              <span className="font-medium">You Pay</span>
-              <span className="text-xl font-bold">{formatCurrency(finalAmount, effectiveCurrency)}</span>
+              <span className="font-medium text-sm">You Pay</span>
+              <span className="text-lg font-bold">{formatCurrency(finalAmount, effectiveCurrency)}</span>
             </div>
             {selectedCurrency !== baseCurrency && (
               <p className="text-xs text-muted-foreground text-right">
@@ -325,178 +329,183 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
           </div>
 
           {inlinePaymentMessage && (
-            <Alert variant="destructive" className="mb-4">
+            <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{inlinePaymentMessage}</AlertDescription>
             </Alert>
           )}
 
           {supportsPromo && (
-          <div className="mb-4">
-            {!appliedPromo ? (
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <Input
-                    placeholder="Enter promo code"
-                    value={promoCodeInput}
-                    onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
-                    className="uppercase"
-                  />
+            <div>
+              {!appliedPromo ? (
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="Enter promo code"
+                      value={promoCodeInput}
+                      onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                      className="uppercase"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={handleApplyPromoCode}
+                    disabled={isValidatingPromo || !promoCodeInput}
+                  >
+                    {isValidatingPromo ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+                  </Button>
                 </div>
-                <Button 
-                  variant="outline" 
-                  onClick={handleApplyPromoCode}
-                  disabled={isValidatingPromo || !promoCodeInput}
-                >
-                  {isValidatingPromo ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="bg-green-100 dark:bg-green-900">
-                    <Tag className="h-3 w-3 mr-1" />
-                    {appliedPromo.code}
-                  </Badge>
-                  <span className="text-sm text-green-700 dark:text-green-300">
-                    {appliedPromo.discount_type === 'percentage' 
-                      ? `${appliedPromo.discount_value}% off` 
-                      : `${effectiveCurrency} ${appliedPromo.discount_value} off`}
-                  </span>
+              ) : (
+                <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="bg-green-100 dark:bg-green-900">
+                      <Tag className="h-3 w-3 mr-1" />
+                      {appliedPromo.code}
+                    </Badge>
+                    <span className="text-sm text-green-700 dark:text-green-300">
+                      {appliedPromo.discount_type === 'percentage'
+                        ? `${appliedPromo.discount_value}% off`
+                        : `${effectiveCurrency} ${appliedPromo.discount_value} off`}
+                    </span>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={handleRemovePromoCode}>
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
-                <Button variant="ghost" size="sm" onClick={handleRemovePromoCode}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
           )}
 
           <Tabs
             value={showCryptoTab ? paymentMethod : 'flutterwave'}
             onValueChange={(v) => setPaymentMethod(v as 'flutterwave' | 'crypto')}
           >
-            <TabsList className={`grid w-full ${showCryptoTab ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              <TabsTrigger value="flutterwave" className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4" />
+            <TabsList className={`grid w-full h-9 ${showCryptoTab ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <TabsTrigger value="flutterwave" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                <CreditCard className="h-3.5 w-3.5" />
                 Card / Bank
               </TabsTrigger>
               {showCryptoTab && (
-                <TabsTrigger value="crypto" className="flex items-center gap-2">
-                  <Wallet className="h-4 w-4" />
-                  Pay with Crypto
+                <TabsTrigger value="crypto" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                  <Wallet className="h-3.5 w-3.5" />
+                  Crypto
                 </TabsTrigger>
               )}
             </TabsList>
 
-              <TabsContent value="flutterwave" className="space-y-4 mt-4">
-                <Card>
-                  <CardContent className="pt-4 space-y-4">
-                    {isGuest && (
-                      <div className="space-y-3 pb-3 border-b">
-                        <div>
-                          <Label htmlFor="guest-email">Email Address *</Label>
-                          <Input
-                            id="guest-email"
-                            type="email"
-                            placeholder="your@email.com"
-                            value={guestEmail}
-                            onChange={(e) => setGuestEmail(e.target.value)}
-                            className="mt-1"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">
-                            We'll send your receipt to this email
-                          </p>
-                        </div>
-                        <div>
-                          <Label htmlFor="guest-name">
-                            Full Name {type === 'ticket' ? <span className="text-destructive">*</span> : '(optional)'}
-                          </Label>
-                          <Input
-                            id="guest-name"
-                            type="text"
-                            placeholder="John Doe"
-                            value={guestName}
-                            onChange={(e) => setGuestName(e.target.value)}
-                            className="mt-1"
-                            required={type === 'ticket'}
-                          />
-                          {type === 'ticket' && (
-                            <p className="text-xs text-muted-foreground mt-1">
-                              This name will appear on your ticket
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    <p className="text-sm text-muted-foreground">
-                      Pay with card, bank transfer, or mobile money
+            <TabsContent value="flutterwave" className="space-y-3 mt-3">
+              {isGuest && (
+                <div className="space-y-3 pb-3 border-b">
+                  <div>
+                    <Label htmlFor="guest-email">Email Address *</Label>
+                    <Input
+                      id="guest-email"
+                      type="email"
+                      placeholder="your@email.com"
+                      value={guestEmail}
+                      onChange={(e) => setGuestEmail(e.target.value)}
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      We'll send your receipt to this email
                     </p>
-                    <Button 
-                      onClick={handleFlutterwavePayment} 
-                      className="w-full"
-                      disabled={flutterwavePayment.isPending || !canProceed || !!minimumPaymentMessage}
-                    >
-                      {flutterwavePayment.isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        'Make Payment'
-                      )}
-                    </Button>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              {showCryptoTab && (
-                <TabsContent value="crypto" className="space-y-4 mt-4">
-                  {cryptoMinimumMessage && (
-                    <Alert variant="destructive">
-                      <AlertCircle className="h-4 w-4" />
-                      <AlertDescription>{cryptoMinimumMessage}</AlertDescription>
-                    </Alert>
-                  )}
-                  {isGuest && type === 'ticket' && (
-                    <div className="space-y-3 pb-3 border-b">
-                      <div>
-                        <Label htmlFor="guest-name-crypto">
-                          Full Name <span className="text-destructive">*</span>
-                        </Label>
-                        <Input
-                          id="guest-name-crypto"
-                          type="text"
-                          placeholder="John Doe"
-                          value={guestName}
-                          onChange={(e) => setGuestName(e.target.value)}
-                          className="mt-1"
-                        />
-                      </div>
-                    </div>
-                  )}
-                  <CryptoPaymentSection
-                    params={{
-                      type,
-                      user_id: cryptoUserId,
-                      email: cryptoEmail,
-                      name: cryptoName,
-                      amountUsd: cryptoAmountUsd,
-                      influencer_link_id: influencerLinkId,
-                      ...itemDetails,
-                    }}
-                    disabled={!canProceed || !!cryptoMinimumMessage}
-                    onVerified={handleCryptoVerified}
-                    showGuestEmail={isGuest}
-                    guestEmail={guestEmail}
-                    onGuestEmailChange={setGuestEmail}
-                  />
-                </TabsContent>
+                  </div>
+                  <div>
+                    <Label htmlFor="guest-name">
+                      Full Name {type === 'ticket' ? <span className="text-destructive">*</span> : '(optional)'}
+                    </Label>
+                    <Input
+                      id="guest-name"
+                      type="text"
+                      placeholder="John Doe"
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      className="mt-1"
+                      required={type === 'ticket'}
+                    />
+                    {type === 'ticket' && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        This name will appear on your ticket
+                      </p>
+                    )}
+                  </div>
+                </div>
               )}
-            </Tabs>
+              <p className="text-sm text-muted-foreground">
+                Pay with card, bank transfer, or mobile money
+              </p>
+            </TabsContent>
+
+            {showCryptoTab && (
+              <TabsContent value="crypto" className="space-y-3 mt-3">
+                {cryptoMinimumMessage && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{cryptoMinimumMessage}</AlertDescription>
+                  </Alert>
+                )}
+                {isGuest && type === 'ticket' && (
+                  <div className="space-y-3 pb-3 border-b">
+                    <div>
+                      <Label htmlFor="guest-name-crypto">
+                        Full Name <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="guest-name-crypto"
+                        type="text"
+                        placeholder="John Doe"
+                        value={guestName}
+                        onChange={(e) => setGuestName(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                )}
+                <CryptoPaymentSection
+                  params={{
+                    type,
+                    user_id: cryptoUserId,
+                    email: cryptoEmail,
+                    name: cryptoName,
+                    amountUsd: cryptoAmountUsd,
+                    influencer_link_id: influencerLinkId,
+                    ...itemDetails,
+                  }}
+                  disabled={!canProceed || !!cryptoMinimumMessage}
+                  onVerified={handleCryptoVerified}
+                  showGuestEmail={isGuest}
+                  guestEmail={guestEmail}
+                  onGuestEmailChange={setGuestEmail}
+                />
+              </TabsContent>
+            )}
+          </Tabs>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        {(!showCryptoTab || paymentMethod === 'flutterwave') && (
+          <div className="shrink-0 border-t bg-background px-4 py-3 space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-muted-foreground">You Pay</span>
+              <span className="text-lg font-bold">{formatCurrency(finalAmount, effectiveCurrency)}</span>
+            </div>
+            <Button
+              onClick={handleFlutterwavePayment}
+              className="w-full h-10"
+              disabled={flutterwavePayment.isPending || !canProceed || !!minimumPaymentMessage}
+            >
+              {flutterwavePayment.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                'Make Payment'
+              )}
+            </Button>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 };
 
