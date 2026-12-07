@@ -1,5 +1,6 @@
 /**
- * Compresses an image file to a target size while maintaining visual quality
+ * Compresses an image file to a target size while maintaining visual quality.
+ * Shrinks large dimensions, but never drops quality below minQuality.
  */
 
 export interface CompressImageOptions {
@@ -7,6 +8,8 @@ export interface CompressImageOptions {
   /** Skip compression when file is already under this size (KB) */
   skipIfUnderKB?: number;
   initialQuality?: number;
+  /** Floor for WebP quality — never go below this even if over target size */
+  minQuality?: number;
   maxDimension?: number;
   minDimension?: number;
 }
@@ -15,16 +18,28 @@ export const BLOG_IMAGE_COMPRESS_OPTIONS: CompressImageOptions = {
   targetSizeKB: 2048,
   skipIfUnderKB: 4096,
   initialQuality: 0.92,
+  minQuality: 0.85,
   maxDimension: 3840,
   minDimension: 800,
 };
 
+/** Contestant portraits: shrink oversized photos, keep them looking sharp. */
+export const CONTESTANT_IMAGE_COMPRESS_OPTIONS: CompressImageOptions = {
+  targetSizeKB: 600,
+  skipIfUnderKB: 700,
+  initialQuality: 0.9,
+  minQuality: 0.85,
+  maxDimension: 1600,
+  minDimension: 800,
+};
+
 const DEFAULT_OPTIONS: Required<CompressImageOptions> = {
-  targetSizeKB: 50,
-  skipIfUnderKB: 50,
-  initialQuality: 0.85,
-  maxDimension: 1920,
-  minDimension: 200,
+  targetSizeKB: 600,
+  skipIfUnderKB: 700,
+  initialQuality: 0.9,
+  minQuality: 0.82,
+  maxDimension: 1600,
+  minDimension: 600,
 };
 
 function resolveOptions(options?: number | CompressImageOptions): Required<CompressImageOptions> {
@@ -80,12 +95,11 @@ async function compressToTargetSize(
     throw new Error('Could not get canvas context');
   }
 
-  const originalWidth = img.width;
-  const originalHeight = img.height;
+  let width = img.width;
+  let height = img.height;
 
-  let width = originalWidth;
-  let height = originalHeight;
-
+  // Only downscale when over maxDimension — do not pre-shrink from original
+  // file size (phone JPEGs are often large on disk but compress well as WebP).
   const maxDim = opts.maxDimension;
   if (width > maxDim || height > maxDim) {
     if (width >= height) {
@@ -97,26 +111,8 @@ async function compressToTargetSize(
     }
   }
 
-  const sizeRatio = targetBytes / originalFile.size;
-  let scaleFactor = Math.sqrt(sizeRatio) * 1.2;
-  scaleFactor = Math.min(1, scaleFactor);
-
-  if (scaleFactor < 1) {
-    width = Math.round(width * scaleFactor);
-    height = Math.round(height * scaleFactor);
-  }
-
   const minDimension = opts.minDimension;
-  if (width < minDimension && height < minDimension) {
-    if (originalWidth > originalHeight) {
-      width = Math.min(minDimension, originalWidth);
-      height = Math.round((width / originalWidth) * originalHeight);
-    } else {
-      height = Math.min(minDimension, originalHeight);
-      width = Math.round((height / originalHeight) * originalWidth);
-    }
-  }
-
+  const minQuality = opts.minQuality;
   let quality = opts.initialQuality;
   let blob: Blob | null = null;
   let attempts = 0;
@@ -142,14 +138,17 @@ async function compressToTargetSize(
       break;
     }
 
-    if (width > minDimension && height > minDimension) {
+    // Mild quality nudge first, then shrink size — never crush below minQuality.
+    if (quality > minQuality + 0.02) {
+      quality = Math.max(minQuality, quality - 0.03);
+    } else if (width > minDimension && height > minDimension) {
+      quality = minQuality;
       width = Math.round(width * 0.9);
       height = Math.round(height * 0.9);
-    } else if (quality > 0.65) {
-      quality -= 0.05;
     } else {
-      width = Math.round(width * 0.85);
-      height = Math.round(height * 0.85);
+      // Already at quality + size floor — keep looking good over hitting target.
+      quality = minQuality;
+      break;
     }
 
     attempts++;

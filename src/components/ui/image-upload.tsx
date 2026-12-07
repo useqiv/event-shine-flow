@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import {
   compressImage,
   getCompressedExtension,
+  CONTESTANT_IMAGE_COMPRESS_OPTIONS,
   type CompressImageOptions,
 } from '@/lib/imageCompression';
 
@@ -22,6 +23,15 @@ interface ImageUploadProps {
   previewClassName?: string;
   compressOptions?: number | CompressImageOptions;
   maxFileSizeMB?: number;
+}
+
+function getDefaultCompressOptions(
+  bucket: ImageUploadProps['bucket']
+): number | CompressImageOptions | undefined {
+  if (bucket === 'contestant-images') {
+    return CONTESTANT_IMAGE_COMPRESS_OPTIONS;
+  }
+  return undefined;
 }
 
 export const ImageUpload: React.FC<ImageUploadProps> = ({
@@ -55,7 +65,9 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
     setIsUploading(true);
 
     try {
-      const compressedBlob = await compressImage(file, compressOptions);
+      const resolvedCompressOptions =
+        compressOptions ?? getDefaultCompressOptions(bucket);
+      const compressedBlob = await compressImage(file, resolvedCompressOptions);
       const extension = getCompressedExtension(file, compressedBlob);
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${extension}`;
 
