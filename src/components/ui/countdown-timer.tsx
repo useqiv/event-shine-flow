@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { format } from 'date-fns';
 import { Clock } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface CountdownTimerProps {
   endDate: string;
@@ -51,10 +53,10 @@ const calculateTimeLeft = (
   };
 };
 
-export const CountdownTimer: React.FC<CountdownTimerProps> = ({ 
-  endDate, 
+export const CountdownTimer: React.FC<CountdownTimerProps> = ({
+  endDate,
   startDate,
-  className = '' 
+  className = '',
 }) => {
   const initial = calculateTimeLeft(endDate, startDate);
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(initial.timeLeft);
@@ -75,8 +77,8 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
 
   if (status === 'ended') {
     return (
-      <div className={`flex items-center gap-2 text-destructive ${className}`}>
-        <Clock className="h-4 w-4" />
+      <div className={cn('flex min-w-0 items-center gap-2 text-destructive', className)}>
+        <Clock className="h-4 w-4 shrink-0" />
         <span className="font-medium">Voting has ended</span>
       </div>
     );
@@ -84,32 +86,37 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
 
   if (!timeLeft) return null;
 
+  const targetDate = status === 'upcoming' && startDate ? startDate : endDate;
+  const statusLabel = status === 'upcoming' ? 'Starts in' : 'Ends in';
+  const targetLabel = status === 'upcoming' ? 'Starts' : 'Ends';
+
   const TimeBlock = ({ value, label }: { value: number; label: string }) => (
-    <div className="flex flex-col items-center">
-      <div className="bg-primary/10 text-primary font-bold text-lg md:text-xl px-2 md:px-3 py-1 rounded-lg min-w-[40px] md:min-w-[48px] text-center">
+    <div className="flex min-w-0 flex-col items-center">
+      <div className="min-w-[2.25rem] rounded-md bg-primary/10 px-1.5 py-1 text-center text-sm font-bold text-primary sm:min-w-[2.75rem] sm:rounded-lg sm:px-2.5 sm:text-base md:min-w-[3rem] md:px-3 md:text-xl">
         {value.toString().padStart(2, '0')}
       </div>
-      <span className="text-[10px] md:text-xs text-muted-foreground mt-1">{label}</span>
+      <span className="mt-1 text-[9px] text-muted-foreground sm:text-[10px] md:text-xs">{label}</span>
     </div>
   );
 
   return (
-    <div className={`${className}`}>
-      <div className="flex items-center gap-1 mb-2">
-        <Clock className="h-4 w-4 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">
-          {status === 'upcoming' ? 'Starts in' : 'Ends in'}
-        </span>
+    <div className={cn('min-w-0', className)}>
+      <div className="mb-1.5 flex min-w-0 items-center gap-1">
+        <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground sm:h-4 sm:w-4" />
+        <span className="truncate text-xs text-muted-foreground">{statusLabel}</span>
       </div>
-      <div className="flex items-center gap-1 md:gap-2">
+      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 md:gap-2">
         <TimeBlock value={timeLeft.days} label="Days" />
-        <span className="text-lg font-bold text-muted-foreground">:</span>
+        <span className="text-sm font-bold text-muted-foreground sm:text-lg">:</span>
         <TimeBlock value={timeLeft.hours} label="Hrs" />
-        <span className="text-lg font-bold text-muted-foreground">:</span>
+        <span className="text-sm font-bold text-muted-foreground sm:text-lg">:</span>
         <TimeBlock value={timeLeft.minutes} label="Min" />
-        <span className="text-lg font-bold text-muted-foreground">:</span>
+        <span className="text-sm font-bold text-muted-foreground sm:text-lg">:</span>
         <TimeBlock value={timeLeft.seconds} label="Sec" />
       </div>
+      <p className="mt-1.5 break-words text-[11px] leading-snug text-muted-foreground sm:text-xs">
+        {targetLabel} {format(new Date(targetDate), 'MMM d, yyyy • h:mm a')}
+      </p>
     </div>
   );
 };

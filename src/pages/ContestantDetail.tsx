@@ -37,7 +37,6 @@ import {
   Share2,
   QrCode,
   TrendingUp,
-  Clock,
   Sparkles,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -823,9 +822,9 @@ const ContestantDetail = () => {
 
                 {/* Vote Price & Action */}
                 <div className="p-4 sm:p-6 border-t border-border/50 bg-background">
-                  <div className={`flex items-center mb-3 sm:mb-4 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>
+                  <div className={`mb-3 flex flex-col gap-3 sm:mb-4 sm:flex-row sm:items-start ${isFreeVoting ? 'sm:justify-end' : 'sm:justify-between'}`}>
                     {!isFreeVoting && (
-                    <div>
+                    <div className="min-w-0 shrink-0">
                       <p className="text-xs sm:text-sm text-muted-foreground">Vote Price</p>
                       <CurrencyDisplay 
                         amount={Number(contest.vote_price)} 
@@ -835,12 +834,11 @@ const ContestantDetail = () => {
                     </div>
                     )}
                     {!isEnded && (
-                      <div className="text-right">
-                        <p className="text-xs sm:text-sm text-muted-foreground flex items-center justify-end">
-                          <Clock className="h-3 w-3 mr-1" />
-                          Ends in
-                        </p>
-                        <CountdownTimer endDate={contest.end_date} className="text-xs sm:text-sm" />
+                      <div className="min-w-0 w-full sm:w-auto">
+                        <CountdownTimer
+                          endDate={contest.end_date}
+                          startDate={contest.start_date}
+                        />
                       </div>
                     )}
                   </div>
@@ -883,10 +881,16 @@ const ContestantDetail = () => {
                   >
                     <Calendar className="h-4 w-4 sm:h-5 sm:w-5" style={{ color: primaryColor }} />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-semibold text-sm sm:text-base mb-0.5 sm:mb-1">Contest Period</h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground">
-                      {format(new Date(contest.start_date), 'MMM d, yyyy')} — {format(new Date(contest.end_date), 'MMM d, yyyy')}
+                    <p className="break-words text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      <span className="block sm:inline">
+                        {format(new Date(contest.start_date), 'MMM d, yyyy')}
+                      </span>
+                      <span className="hidden sm:inline"> — </span>
+                      <span className="mt-0.5 block sm:mt-0 sm:inline">
+                        {format(new Date(contest.end_date), 'MMM d, yyyy')}
+                      </span>
                     </p>
                   </div>
                 </div>
