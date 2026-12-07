@@ -1503,7 +1503,7 @@ const ContestManagement = () => {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                  <div className="min-w-0 space-y-2">
                     <Label htmlFor="edit-start-date">Start Date *</Label>
                     <Input
                       id="edit-start-date"
@@ -1513,7 +1513,7 @@ const ContestManagement = () => {
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="min-w-0 space-y-2">
                     <Label htmlFor="edit-end-date">End Date *</Label>
                     <Input
                       id="edit-end-date"

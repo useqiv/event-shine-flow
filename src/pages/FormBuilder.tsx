@@ -558,7 +558,7 @@ const FormBuilder = () => {
                     Form Scheduling
                   </h4>
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
+                    <div className="min-w-0 space-y-2">
                       <Label className="text-sm">Start Date (optional)</Label>
                       <Input
                         type="datetime-local"
@@ -566,7 +566,7 @@ const FormBuilder = () => {
                         onChange={(e) => setFormSettings({ ...formSettings, start_date: e.target.value })}
                       />
                     </div>
-                    <div className="space-y-2">
+                    <div className="min-w-0 space-y-2">
                       <Label className="text-sm">End Date (optional)</Label>
                       <Input
                         type="datetime-local"

@@ -156,7 +156,7 @@ export default function CreateNomination() {
                     control={form.control}
                     name="start_date"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col">
+                      <FormItem className="flex min-w-0 flex-col">
                         <FormLabel>Start Date</FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
@@ -164,16 +164,14 @@ export default function CreateNomination() {
                               <Button
                                 variant="outline"
                                 className={cn(
-                                  'w-full pl-3 text-left font-normal',
+                                  'h-auto min-h-10 w-full min-w-0 justify-start gap-2 whitespace-normal py-2 pl-3 text-left font-normal',
                                   !field.value && 'text-muted-foreground'
                                 )}
                               >
-                                {field.value ? (
-                                  format(field.value, 'PPP')
-                                ) : (
-                                  <span>Pick a date</span>
-                                )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                <span className="min-w-0 flex-1 break-words">
+                                  {field.value ? format(field.value, 'PPP') : 'Pick a date'}
+                                </span>
+                                <CalendarIcon className="h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
@@ -196,7 +194,7 @@ export default function CreateNomination() {
                     control={form.control}
                     name="end_date"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col">
+                      <FormItem className="flex min-w-0 flex-col">
                         <FormLabel>End Date</FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
@@ -204,16 +202,14 @@ export default function CreateNomination() {
                               <Button
                                 variant="outline"
                                 className={cn(
-                                  'w-full pl-3 text-left font-normal',
+                                  'h-auto min-h-10 w-full min-w-0 justify-start gap-2 whitespace-normal py-2 pl-3 text-left font-normal',
                                   !field.value && 'text-muted-foreground'
                                 )}
                               >
-                                {field.value ? (
-                                  format(field.value, 'PPP')
-                                ) : (
-                                  <span>Pick a date</span>
-                                )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                <span className="min-w-0 flex-1 break-words">
+                                  {field.value ? format(field.value, 'PPP') : 'Pick a date'}
+                                </span>
+                                <CalendarIcon className="h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>

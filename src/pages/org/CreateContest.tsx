@@ -428,7 +428,7 @@ const CreateContest = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
+                <div className="min-w-0 space-y-2">
                   <FieldLabel htmlFor="start_date" required>Start Date</FieldLabel>
                   <Input
                     id="start_date"
@@ -439,7 +439,7 @@ const CreateContest = () => {
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="min-w-0 space-y-2">
                   <FieldLabel htmlFor="end_date" required>End Date</FieldLabel>
                   <Input
                     id="end_date"
