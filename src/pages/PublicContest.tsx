@@ -14,6 +14,7 @@ import { ShareButtons } from '@/components/ui/share-buttons';
 import { FollowButton } from '@/components/FollowButton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { LiveContestView } from '@/components/live/LiveContestView';
+import { LiveVotingWidget } from '@/components/live/LiveVotingWidget';
 import PaymentModal from '@/components/PaymentModal';
 import CurrencyDisplay from '@/components/ui/currency-display';
 import CurrencySelector, { currencies, useConversionDisplay, formatCurrency, getCurrencySymbol } from '@/components/ui/currency-selector';
@@ -474,8 +475,19 @@ const PublicContest = () => {
               onVoteClick={handleVoteClick}
             />
           ) : (
-          /* Contestants - Standard View */
-          <div>
+          /* Contestants - Standard / Grid View */
+          <div className="space-y-4">
+            {contest.is_live_voting && contestants && contestants.length > 0 && (
+              <LiveVotingWidget
+                contestId={contest.id}
+                totalVotes={contest.total_votes}
+                contestants={[...contestants]
+                  .sort((a, b) => b.vote_count - a.vote_count)
+                  .slice(0, 10)}
+                isLive={!isEnded && !hasNotStarted}
+                voteDisplayMode={voteDisplayMode}
+              />
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
               {!isCategoryBased && (
                 <h2 className="text-xl font-bold">Contestants</h2>

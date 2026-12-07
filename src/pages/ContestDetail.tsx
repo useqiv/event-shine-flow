@@ -14,6 +14,7 @@ import { useContest, useContestants, useVote, useMyContestVotes, useContestVoteO
 import { useContestCategories, ContestCategory } from '@/hooks/useContestCategories';
 import { useRealtimeContestants, useRealtimeContest } from '@/hooks/useRealtimeContestants';
 import { LiveContestView } from '@/components/live/LiveContestView';
+import { LiveVotingWidget } from '@/components/live/LiveVotingWidget';
 
 import { useWallet, useWalletCurrencyBalances } from '@/hooks/useWallet';
 import { useAuth } from '@/contexts/AuthContext';
@@ -594,8 +595,19 @@ const ContestDetail = () => {
             onVoteClick={handleVoteClick}
           />
         ) : (
-        /* Contestants / Categories - Standard View */
-        <div>
+        /* Contestants / Categories - Standard / Grid View */
+        <div className="space-y-4">
+          {(contest as any).is_live_voting && contestants && contestants.length > 0 && (
+            <LiveVotingWidget
+              contestId={contest.id}
+              totalVotes={contest.total_votes}
+              contestants={[...contestants]
+                .sort((a, b) => b.vote_count - a.vote_count)
+                .slice(0, 10)}
+              isLive={!isEnded && !hasNotStarted}
+              voteDisplayMode={voteDisplayMode}
+            />
+          )}
           {contestantsLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3].map((i) => (
