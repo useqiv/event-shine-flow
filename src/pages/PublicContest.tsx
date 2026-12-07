@@ -107,12 +107,11 @@ const PublicContest = () => {
     : contestUrl;
   const normalizedVoteOptions = useMemo(() => {
     if (contestVoteOptions.length > 0) {
-      return contestVoteOptions
-        .map((option) => ({
-          vote_quantity: Number(option.vote_quantity),
-          price: Number(option.price),
-        }))
-        .sort((a, b) => a.vote_quantity - b.vote_quantity);
+      // Preserve org-defined sort_order from useContestVoteOptions
+      return contestVoteOptions.map((option) => ({
+        vote_quantity: Number(option.vote_quantity),
+        price: Number(option.price),
+      }));
     }
     const fallbackQuantity = Math.max(1, Number(contest?.vote_amount ?? 1));
     return [{ vote_quantity: fallbackQuantity, price: Number(contest?.vote_price ?? 1) * fallbackQuantity }];
@@ -350,13 +349,18 @@ const PublicContest = () => {
         <main className="container mx-auto px-4 py-8">
           {/* Contest Header */}
           <Card className="mb-8 overflow-hidden">
-            <div className="relative h-64 md:h-80 bg-secondary overflow-hidden">
-              {contest.image_url ? (
-                <img 
-                  src={contest.image_url} 
-                  alt={contest.title} 
-                  className="h-full w-full object-cover" 
-                />
+            <div className="relative h-80 md:h-[720px] bg-secondary overflow-hidden">
+              {contest.image_url || contest.mobile_image_url ? (
+                <picture>
+                  {contest.mobile_image_url && (
+                    <source media="(max-width: 767px)" srcSet={contest.mobile_image_url} />
+                  )}
+                  <img
+                    src={contest.image_url || contest.mobile_image_url || ''}
+                    alt={contest.title}
+                    className="h-full w-full object-cover"
+                  />
+                </picture>
               ) : (
                 <div 
                   className="h-full w-full flex items-center justify-center"

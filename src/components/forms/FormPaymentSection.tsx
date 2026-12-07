@@ -51,7 +51,7 @@ const FormPaymentSection = ({
   };
 
   const cryptoAmountUsd = useMemo(() => {
-    const fees = calculateFees(amount, 'crypto');
+    const fees = calculateFees(amount, 'crypto', { currency, rates });
     const total = fees.totalWithFees;
     return convertToUsd(total, currency, rates);
   }, [amount, currency, rates, calculateFees]);

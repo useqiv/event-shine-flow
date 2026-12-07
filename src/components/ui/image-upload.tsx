@@ -17,7 +17,9 @@ interface ImageUploadProps {
   value?: string;
   onChange: (url: string) => void;
   label?: string;
+  description?: string;
   className?: string;
+  previewClassName?: string;
   compressOptions?: number | CompressImageOptions;
   maxFileSizeMB?: number;
 }
@@ -27,7 +29,9 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   value,
   onChange,
   label = 'Upload Image',
+  description,
   className,
+  previewClassName,
   compressOptions,
   maxFileSizeMB = 10,
 }) => {
@@ -119,6 +123,9 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   return (
     <div className={cn('space-y-2', className)}>
       {label && <Label>{label}</Label>}
+      {description && (
+        <p className="text-xs text-muted-foreground">{description}</p>
+      )}
 
       <div
         className={cn(
@@ -132,7 +139,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
         onDrop={handleDrop}
       >
         {value ? (
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-secondary">
+          <div className={cn('relative aspect-video rounded-lg overflow-hidden bg-secondary', previewClassName)}>
             <img
               src={value}
               alt="Uploaded"

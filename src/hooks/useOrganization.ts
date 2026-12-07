@@ -753,6 +753,7 @@ export const useCreateContest = () => {
       description: string;
       category: string;
       image_url?: string;
+      mobile_image_url?: string;
       start_date: string;
       end_date: string;
       vote_price: number;
@@ -845,6 +846,7 @@ export const useDuplicateContest = () => {
           description: original.description,
           category: original.category,
           image_url: original.image_url,
+          mobile_image_url: original.mobile_image_url,
           start_date: original.start_date,
           end_date: original.end_date,
           vote_price: original.vote_price,

@@ -18,6 +18,11 @@ import { ImageUpload } from '@/components/ui/image-upload';
 import { CSVImport, ContestantCSVRow } from '@/components/ui/csv-import';
 import { ShareButtons } from '@/components/ui/share-buttons';
 import { SortableContestantCard } from '@/components/org/SortableContestantCard';
+import {
+  SortableVoteOptionRow,
+  createVoteOptionClientId,
+  type VoteOptionRow,
+} from '@/components/org/SortableVoteOptionRow';
 import { FraudAlertsCard } from '@/components/org/FraudAlertsCard';
 import EntityTransactionHistory from '@/components/org/EntityTransactionHistory';
 import { ShareCardGenerator } from '@/components/org/ShareCardGenerator';
@@ -253,6 +258,7 @@ const ContestManagement = () => {
     description: '',
     category: '',
     image_url: '',
+    mobile_image_url: '',
     start_date: '',
     end_date: '',
     vote_price: 100,
@@ -267,7 +273,7 @@ const ContestManagement = () => {
     stream_platform: 'youtube' as 'youtube' | 'twitch' | 'custom',
     is_free_voting: false,
   });
-  const [voteOptions, setVoteOptions] = useState<Array<{ id?: string; vote_quantity: number; price: number }>>([]);
+  const [voteOptions, setVoteOptions] = useState<VoteOptionRow[]>([]);
 
   const { data: contestVoteOptions = [] } = useQuery({
     queryKey: ['contest-vote-options', id],
@@ -295,6 +301,7 @@ const ContestManagement = () => {
         description: contest.description || '',
         category: contest.category || '',
         image_url: contest.image_url || '',
+        mobile_image_url: contest.mobile_image_url || '',
         start_date: contest.start_date ? new Date(contest.start_date).toISOString().slice(0, 16) : '',
         end_date: contest.end_date ? new Date(contest.end_date).toISOString().slice(0, 16) : '',
         vote_price: Number(contest.vote_price) || 100,
@@ -316,6 +323,7 @@ const ContestManagement = () => {
     if (contestVoteOptions.length > 0) {
       setVoteOptions(
         contestVoteOptions.map((option: any) => ({
+          clientId: option.id || createVoteOptionClientId(),
           id: option.id,
           vote_quantity: Number(option.vote_quantity) || 1,
           price: Number(option.price) || 1,
@@ -329,6 +337,7 @@ const ContestManagement = () => {
       const unitPrice = Number(contest.vote_price) || 1;
       setVoteOptions([
         {
+          clientId: createVoteOptionClientId(),
           vote_quantity: voteQuantity,
           price: unitPrice * voteQuantity,
         },
@@ -547,6 +556,7 @@ const ContestManagement = () => {
         description: editForm.description?.trim() || null,
         category: editForm.category,
         image_url: editForm.image_url || null,
+        mobile_image_url: editForm.mobile_image_url || null,
         start_date: editForm.start_date ? new Date(editForm.start_date).toISOString() : contest.start_date,
         end_date: editForm.end_date ? new Date(editForm.end_date).toISOString() : contest.end_date,
         vote_price: votePrice,
@@ -607,11 +617,26 @@ const ContestManagement = () => {
   };
 
   const addVoteOption = () => {
-    setVoteOptions((prev) => [...prev, { vote_quantity: 1, price: 1 }]);
+    setVoteOptions((prev) => [
+      ...prev,
+      { clientId: createVoteOptionClientId(), vote_quantity: 1, price: 1 },
+    ]);
   };
 
   const removeVoteOption = (index: number) => {
     setVoteOptions((prev) => (prev.length === 1 ? prev : prev.filter((_, idx) => idx !== index)));
+  };
+
+  const handleVoteOptionDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    setVoteOptions((prev) => {
+      const oldIndex = prev.findIndex((option) => option.clientId === active.id);
+      const newIndex = prev.findIndex((option) => option.clientId === over.id);
+      if (oldIndex < 0 || newIndex < 0) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
   };
 
   const handleExportContestants = () => {
@@ -1418,35 +1443,31 @@ const ContestManagement = () => {
                 <div className="space-y-3">
                   <Label>Voting Options ({getCurrencySymbol(editForm.vote_currency)}) *</Label>
                   <p className="text-xs text-muted-foreground">
-                    Bundles at checkout (votes + total bundle price). Can differ from the per-vote price.
+                    Bundles at checkout (votes + total bundle price). Drag to rearrange the order voters see.
                   </p>
-                  {voteOptions.map((option, index) => (
-                    <div key={option.id || index} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
-                      <div className="space-y-1">
-                        <Label>Number of Votes</Label>
-                        <Input
-                          type="number"
-                          min="1"
-                          step="1"
-                          value={option.vote_quantity}
-                          onChange={(e) => handleVoteOptionChange(index, 'vote_quantity', e.target.value)}
-                        />
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleVoteOptionDragEnd}
+                  >
+                    <SortableContext
+                      items={voteOptions.map((option) => option.clientId)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-3">
+                        {voteOptions.map((option, index) => (
+                          <SortableVoteOptionRow
+                            key={option.clientId}
+                            option={option}
+                            index={index}
+                            canRemove={voteOptions.length > 1}
+                            onChange={handleVoteOptionChange}
+                            onRemove={removeVoteOption}
+                          />
+                        ))}
                       </div>
-                      <div className="space-y-1">
-                        <Label>Bundle price (total)</Label>
-                        <Input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={option.price}
-                          onChange={(e) => handleVoteOptionChange(index, 'price', e.target.value)}
-                        />
-                      </div>
-                      <Button type="button" variant="outline" size="icon" onClick={() => removeVoteOption(index)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
+                    </SortableContext>
+                  </DndContext>
                   <Button type="button" variant="secondary" onClick={addVoteOption}>
                     <PlusCircle className="h-4 w-4 mr-2" />
                     Add Voting Option
@@ -1455,12 +1476,23 @@ const ContestManagement = () => {
                 </>
                 )}
 
-                <ImageUpload
-                  bucket="contest-images"
-                  value={editForm.image_url}
-                  onChange={(url) => setEditForm(prev => ({ ...prev, image_url: url }))}
-                  label="Contest Banner Image"
-                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ImageUpload
+                    bucket="contest-images"
+                    value={editForm.image_url}
+                    onChange={(url) => setEditForm(prev => ({ ...prev, image_url: url }))}
+                    label="Contest Banner Image (Desktop)"
+                    description="Recommended size: 1920 × 720 px (widescreen)"
+                  />
+                  <ImageUpload
+                    bucket="contest-images"
+                    value={editForm.mobile_image_url}
+                    onChange={(url) => setEditForm(prev => ({ ...prev, mobile_image_url: url }))}
+                    label="Contest Banner Image (Mobile)"
+                    description="Recommended size: 1080 × 720 px. Falls back to desktop if empty."
+                    previewClassName="aspect-[3/2]"
+                  />
+                </div>
               </CardContent>
             </Card>
 

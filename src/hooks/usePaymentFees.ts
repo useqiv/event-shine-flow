@@ -5,8 +5,10 @@ import { useMemo } from 'react';
 interface FeeSettings {
   flutterwave_fee_percentage: number;
   flutterwave_fee_fixed: number;
+  flutterwave_fee_pass_to_customer: boolean;
   crypto_fee_percentage: number;
   crypto_network_surcharge: number;
+  crypto_fee_pass_to_customer: boolean;
   convenience_fee_type: 'none' | 'percentage' | 'fixed';
   convenience_fee_value: number;
   convenience_fee_cap: number | null;
@@ -19,15 +21,37 @@ interface FeeBreakdown {
   totalWithFees: number;
 }
 
+interface CalculateFeeOptions {
+  /** Currency of `amount` (used to convert USD crypto network surcharge). */
+  currency?: string;
+  /** Exchange rates keyed by currency code (USD base). */
+  rates?: Record<string, number>;
+}
+
 const defaultSettings: FeeSettings = {
   flutterwave_fee_percentage: 0,
   flutterwave_fee_fixed: 0,
+  flutterwave_fee_pass_to_customer: true,
   crypto_fee_percentage: 0,
   crypto_network_surcharge: 0,
+  crypto_fee_pass_to_customer: false,
   convenience_fee_type: 'none',
   convenience_fee_value: 0,
   convenience_fee_cap: null,
 };
+
+function convertUsdToCurrency(
+  amountUsd: number,
+  currency: string,
+  rates?: Record<string, number>,
+): number {
+  if (!amountUsd) return 0;
+  if (!currency || currency === 'USD') return amountUsd;
+  if (!rates) return amountUsd;
+  const targetRate = rates[currency];
+  if (!targetRate || !Number.isFinite(targetRate)) return amountUsd;
+  return Math.round(amountUsd * targetRate * 100) / 100;
+}
 
 export const usePaymentFees = () => {
   const { data: settings, isLoading } = useQuery({
@@ -39,8 +63,10 @@ export const usePaymentFees = () => {
         .in('setting_key', [
           'flutterwave_fee_percentage',
           'flutterwave_fee_fixed',
+          'flutterwave_fee_pass_to_customer',
           'crypto_fee_percentage',
           'crypto_network_surcharge',
+          'crypto_fee_pass_to_customer',
           'convenience_fee_type',
           'convenience_fee_value',
           'convenience_fee_cap',
@@ -58,11 +84,18 @@ export const usePaymentFees = () => {
           case 'flutterwave_fee_fixed':
             result.flutterwave_fee_fixed = parseFloat(val) || 0;
             break;
+          case 'flutterwave_fee_pass_to_customer':
+            // Match server: apply unless explicitly disabled
+            result.flutterwave_fee_pass_to_customer = val !== 'false';
+            break;
           case 'crypto_fee_percentage':
             result.crypto_fee_percentage = parseFloat(val) || 0;
             break;
           case 'crypto_network_surcharge':
             result.crypto_network_surcharge = parseFloat(val) || 0;
+            break;
+          case 'crypto_fee_pass_to_customer':
+            result.crypto_fee_pass_to_customer = val === 'true';
             break;
           case 'convenience_fee_type':
             result.convenience_fee_type = (val as FeeSettings['convenience_fee_type']) || 'none';
@@ -81,19 +114,30 @@ export const usePaymentFees = () => {
   });
 
   const calculateFees = useMemo(() => {
-    return (amount: number, method: 'flutterwave' | 'crypto'): FeeBreakdown => {
+    return (
+      amount: number,
+      method: 'flutterwave' | 'crypto',
+      options?: CalculateFeeOptions,
+    ): FeeBreakdown => {
       const s = settings || defaultSettings;
 
-      // Payment method fee
       let paymentMethodFee = 0;
       if (method === 'flutterwave') {
-        paymentMethodFee = (amount * s.flutterwave_fee_percentage) / 100 + s.flutterwave_fee_fixed;
-      } else {
-        paymentMethodFee = (amount * s.crypto_fee_percentage) / 100 + s.crypto_network_surcharge;
+        // Server always adds Flutterwave fees when configured
+        paymentMethodFee =
+          (amount * s.flutterwave_fee_percentage) / 100 + s.flutterwave_fee_fixed;
+      } else if (s.crypto_fee_pass_to_customer) {
+        // Match process-crypto-payment: only when "Pass Fee to Customer" is on
+        const surchargeInAmountCurrency = convertUsdToCurrency(
+          s.crypto_network_surcharge,
+          options?.currency || 'USD',
+          options?.rates,
+        );
+        paymentMethodFee =
+          (amount * s.crypto_fee_percentage) / 100 + surchargeInAmountCurrency;
       }
       paymentMethodFee = Math.round(paymentMethodFee * 100) / 100;
 
-      // Convenience fee
       let convenienceFee = 0;
       if (s.convenience_fee_type === 'percentage') {
         convenienceFee = (amount * s.convenience_fee_value) / 100;

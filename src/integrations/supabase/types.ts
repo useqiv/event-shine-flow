@@ -657,6 +657,7 @@ export type Database = {
           is_featured: boolean
           is_free_voting: boolean
           is_live_voting: boolean
+          mobile_image_url: string | null
           organization_id: string | null
           start_date: string
           stream_platform: string | null
@@ -686,6 +687,7 @@ export type Database = {
           is_featured?: boolean
           is_free_voting?: boolean
           is_live_voting?: boolean
+          mobile_image_url?: string | null
           organization_id?: string | null
           start_date: string
           stream_platform?: string | null
@@ -715,6 +717,7 @@ export type Database = {
           is_featured?: boolean
           is_free_voting?: boolean
           is_live_voting?: boolean
+          mobile_image_url?: string | null
           organization_id?: string | null
           start_date?: string
           stream_platform?: string | null

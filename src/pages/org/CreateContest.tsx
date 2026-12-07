@@ -13,12 +13,32 @@ import { ContestBrandingForm } from '@/components/org/ContestBrandingForm';
 import { AIDescriptionGenerator } from '@/components/org/AIDescriptionGenerator';
 import CurrencySelector from '@/components/ui/currency-selector';
 import { useCreateContest, useOrganizationSettings } from '@/hooks/useOrganization';
-import { Calendar, DollarSign, FileText, Users, Layers, Check, Radio, Plus, Trash2 } from 'lucide-react';
+import { Calendar, DollarSign, FileText, Users, Layers, Check, Radio, Plus } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { normalizeVoteDisplayMode, type VoteDisplayMode } from '@/lib/voteDisplay';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {
+  SortableVoteOptionRow,
+  createVoteOptionClientId,
+  type VoteOptionRow,
+} from '@/components/org/SortableVoteOptionRow';
 
 const categories = [
   'Music',
@@ -46,6 +66,7 @@ const CreateContest = () => {
     description: '',
     category: '',
     image_url: '',
+    mobile_image_url: '',
     start_date: '',
     end_date: '',
     vote_price: 1,
@@ -59,9 +80,14 @@ const CreateContest = () => {
     vote_display_mode: 'count' as VoteDisplayMode,
     is_free_voting: false,
   });
-  const [voteOptions, setVoteOptions] = useState<Array<{ vote_quantity: number; price: number }>>([
-    { vote_quantity: 1, price: 1 },
+  const [voteOptions, setVoteOptions] = useState<VoteOptionRow[]>([
+    { clientId: createVoteOptionClientId(), vote_quantity: 1, price: 1 },
   ]);
+
+  const voteOptionSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   // Set default currency from org settings when loaded
   useEffect(() => {
@@ -140,6 +166,7 @@ const CreateContest = () => {
         description: formData.description,
         category: formData.category,
         image_url: formData.image_url || undefined,
+        mobile_image_url: formData.mobile_image_url || undefined,
         start_date: formData.start_date,
         end_date: formData.end_date,
         vote_price: votePrice,
@@ -181,11 +208,26 @@ const CreateContest = () => {
   };
 
   const addVoteOption = () => {
-    setVoteOptions((prev) => [...prev, { vote_quantity: 1, price: 1 }]);
+    setVoteOptions((prev) => [
+      ...prev,
+      { clientId: createVoteOptionClientId(), vote_quantity: 1, price: 1 },
+    ]);
   };
 
   const removeVoteOption = (index: number) => {
     setVoteOptions((prev) => (prev.length === 1 ? prev : prev.filter((_, idx) => idx !== index)));
+  };
+
+  const handleVoteOptionDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    setVoteOptions((prev) => {
+      const oldIndex = prev.findIndex((option) => option.clientId === active.id);
+      const newIndex = prev.findIndex((option) => option.clientId === over.id);
+      if (oldIndex < 0 || newIndex < 0) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
   };
 
 
@@ -355,12 +397,23 @@ const CreateContest = () => {
                 </div>
               </div>
 
-              <ImageUpload
-                bucket="contest-images"
-                value={formData.image_url}
-                onChange={(url) => handleChange('image_url', url)}
-                label="Contest Banner Image"
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ImageUpload
+                  bucket="contest-images"
+                  value={formData.image_url}
+                  onChange={(url) => handleChange('image_url', url)}
+                  label="Contest Banner Image (Desktop)"
+                  description="Recommended size: 1920 × 720 px (widescreen)"
+                />
+                <ImageUpload
+                  bucket="contest-images"
+                  value={formData.mobile_image_url}
+                  onChange={(url) => handleChange('mobile_image_url', url)}
+                  label="Contest Banner Image (Mobile)"
+                  description="Recommended size: 1080 × 720 px. Falls back to desktop if empty."
+                  previewClassName="aspect-[3/2]"
+                />
+              </div>
             </CardContent>
           </Card>
 
@@ -457,37 +510,33 @@ const CreateContest = () => {
                 <div className="space-y-3">
                   <FieldLabel required>Voting Options</FieldLabel>
                   <p className="text-xs text-muted-foreground">
-                    Bundles at checkout (votes + total bundle price). Can differ from the per-vote price.
+                    Bundles at checkout (votes + total bundle price). Drag to rearrange the order voters see.
                   </p>
-                  {voteOptions.map((option, index) => (
-                    <div key={index} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
-                      <div className="space-y-1">
-                        <FieldLabel required>Number of Votes</FieldLabel>
-                        <Input
-                          type="number"
-                          min="1"
-                          step="1"
-                          value={option.vote_quantity}
-                          onChange={(e) => handleVoteOptionChange(index, 'vote_quantity', e.target.value)}
-                          required
-                        />
+                  <DndContext
+                    sensors={voteOptionSensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleVoteOptionDragEnd}
+                  >
+                    <SortableContext
+                      items={voteOptions.map((option) => option.clientId)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-3">
+                        {voteOptions.map((option, index) => (
+                          <SortableVoteOptionRow
+                            key={option.clientId}
+                            option={option}
+                            index={index}
+                            canRemove={voteOptions.length > 1}
+                            quantityLabel="Number of Votes *"
+                            priceLabel="Bundle price (total) *"
+                            onChange={handleVoteOptionChange}
+                            onRemove={removeVoteOption}
+                          />
+                        ))}
                       </div>
-                      <div className="space-y-1">
-                        <FieldLabel required>Bundle price (total)</FieldLabel>
-                        <Input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={option.price}
-                          onChange={(e) => handleVoteOptionChange(index, 'price', e.target.value)}
-                          required
-                        />
-                      </div>
-                      <Button type="button" variant="outline" size="icon" onClick={() => removeVoteOption(index)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
+                    </SortableContext>
+                  </DndContext>
                   <Button type="button" variant="secondary" onClick={addVoteOption}>
                     <Plus className="h-4 w-4 mr-2" />
                     Add Voting Option

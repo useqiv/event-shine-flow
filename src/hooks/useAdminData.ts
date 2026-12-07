@@ -738,11 +738,40 @@ export const useUpdatePlatformSetting = () => {
         .eq('setting_key', key)
         .maybeSingle();
 
+      // Checkout must be able to read these under RLS (category public/currency only)
+      const publicCheckoutKeys = new Set([
+        'crypto_payment_enabled',
+        'crypto_fee_percentage',
+        'crypto_network_surcharge',
+        'crypto_fee_pass_to_customer',
+        'convenience_fee_type',
+        'convenience_fee_value',
+        'convenience_fee_cap',
+      ]);
+      const category = publicCheckoutKeys.has(key)
+        ? 'public'
+        : key.startsWith('flutterwave')
+          ? 'payment'
+          : key.startsWith('crypto')
+            ? 'crypto'
+            : key.includes('commission') && key !== 'influencer_commission_percentage'
+              ? 'public'
+              : key.includes('commission')
+                ? 'commission'
+                : 'general';
+
       if (existing) {
-        // Update existing setting
+        // Update existing setting; keep checkout fee keys publicly readable
+        const updatePayload: { setting_value: string; updated_at: string; category?: string } = {
+          setting_value: value,
+          updated_at: new Date().toISOString(),
+        };
+        if (publicCheckoutKeys.has(key)) {
+          updatePayload.category = 'public';
+        }
         const { error } = await supabase
           .from('platform_settings')
-          .update({ setting_value: value, updated_at: new Date().toISOString() })
+          .update(updatePayload)
           .eq('setting_key', key);
         if (error) throw error;
       } else {
@@ -752,11 +781,7 @@ export const useUpdatePlatformSetting = () => {
           .insert({ 
             setting_key: key, 
             setting_value: value,
-            category: key.startsWith('flutterwave') ? 'payment' : 
-                      key.startsWith('crypto') ? 'crypto' : 
-                      // Commission % rates must stay public so orgs can read them under RLS
-                      key.includes('commission') && key !== 'influencer_commission_percentage' ? 'public' :
-                      key.includes('commission') ? 'commission' : 'general',
+            category,
             setting_type: 'string'
           });
         if (error) throw error;
@@ -764,6 +789,8 @@ export const useUpdatePlatformSetting = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['platform-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-fee-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['crypto-settings'] });
       toast.success('Setting updated');
     },
     onError: () => {

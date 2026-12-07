@@ -9,6 +9,7 @@ export interface Contest {
   description: string | null;
   category: string;
   image_url: string | null;
+  mobile_image_url?: string | null;
   start_date: string;
   end_date: string;
   vote_amount: number;

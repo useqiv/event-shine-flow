@@ -73,7 +73,10 @@ const CampaignDetail: React.FC = () => {
 
   const cryptoDonationUsd = useMemo(() => {
     if (!campaign) return 0;
-    const fees = calculateFees(selectedDonationAmount, 'crypto');
+    const fees = calculateFees(selectedDonationAmount, 'crypto', {
+      currency: campaign.currency,
+      rates,
+    });
     return convertToUsd(fees.totalWithFees, campaign.currency, rates);
   }, [campaign, selectedDonationAmount, calculateFees, rates]);
 

@@ -147,12 +147,11 @@ const ContestantDetail = () => {
     getContestVotingStatus(contest);
   const normalizedVoteOptions = useMemo(() => {
     if (contestVoteOptions.length > 0) {
-      return contestVoteOptions
-        .map((option) => ({
-          vote_quantity: Number(option.vote_quantity),
-          price: Number(option.price),
-        }))
-        .sort((a, b) => a.vote_quantity - b.vote_quantity);
+      // Preserve org-defined sort_order from useContestVoteOptions
+      return contestVoteOptions.map((option) => ({
+        vote_quantity: Number(option.vote_quantity),
+        price: Number(option.price),
+      }));
     }
     const fallbackQuantity = Math.max(1, Number((contest as any)?.vote_amount ?? 1));
     return [{ vote_quantity: fallbackQuantity, price: Number(contest?.vote_price ?? 1) * fallbackQuantity }];

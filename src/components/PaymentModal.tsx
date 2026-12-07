@@ -113,10 +113,13 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   // Calculate final amount after discount (using converted amount)
   const amountAfterDiscount = Math.max(0, convertedAmount - discountAmount);
   
-  // Calculate fees based on payment method
+  // Calculate fees based on payment method (crypto network surcharge is USD → convert)
   const feeBreakdown = useMemo(() => {
-    return calculateFees(amountAfterDiscount, paymentMethod);
-  }, [amountAfterDiscount, paymentMethod, calculateFees]);
+    return calculateFees(amountAfterDiscount, paymentMethod, {
+      currency: selectedCurrency,
+      rates,
+    });
+  }, [amountAfterDiscount, paymentMethod, calculateFees, selectedCurrency, rates]);
   
   const finalAmount = feeBreakdown.totalWithFees;
   const effectiveCurrency = selectedCurrency;

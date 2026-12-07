@@ -100,8 +100,20 @@ function computeConvenienceFee(
   return Math.round(convenienceFee * 100) / 100;
 }
 
-function computeCryptoFees(baseAmount: number, feePct: number, surcharge: number): number {
-  return Math.round(((baseAmount * feePct) / 100 + surcharge) * 100) / 100;
+function convertUsdToCurrency(
+  amountUsd: number,
+  currency: string,
+  rates: Record<string, number>,
+): number {
+  if (!amountUsd) return 0;
+  if (currency === "USD") return Math.round(amountUsd * 100) / 100;
+  const targetRate = rates[currency];
+  if (!targetRate || !Number.isFinite(targetRate)) return Math.round(amountUsd * 100) / 100;
+  return Math.round(amountUsd * targetRate * 100) / 100;
+}
+
+function computeCryptoFees(baseAmount: number, feePct: number, surchargeInBaseCurrency: number): number {
+  return Math.round(((baseAmount * feePct) / 100 + surchargeInBaseCurrency) * 100) / 100;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -158,8 +170,9 @@ const handler = async (req: Request): Promise<Response> => {
 
     const defaultCurrency = getSetting("flutterwave_default_currency") || "NGN";
     const cryptoFeePct = parseFloat(getSetting("crypto_fee_percentage")) || 0;
-    const cryptoSurcharge = parseFloat(getSetting("crypto_network_surcharge")) || 0;
-    const passCryptoFeeToCustomer = getSetting("crypto_fee_pass_to_customer") !== "false";
+    const cryptoSurchargeUsd = parseFloat(getSetting("crypto_network_surcharge")) || 0;
+    // Match admin toggle: only charge crypto fees when explicitly enabled
+    const passCryptoFeeToCustomer = getSetting("crypto_fee_pass_to_customer") === "true";
     const convFeeType = getSetting("convenience_fee_type") || "none";
     const convFeeValue = parseFloat(getSetting("convenience_fee_value")) || 0;
     const convFeeCap = parseFloat(getSetting("convenience_fee_cap")) || 0;
@@ -269,8 +282,11 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const convenienceFee = computeConvenienceFee(baseAmount, convFeeType, convFeeValue, convFeeCap);
+    const cryptoSurchargeInBase = passCryptoFeeToCustomer
+      ? convertUsdToCurrency(cryptoSurchargeUsd, baseCurrency, rates)
+      : 0;
     const cryptoFees = passCryptoFeeToCustomer
-      ? computeCryptoFees(baseAmount, cryptoFeePct, cryptoSurcharge)
+      ? computeCryptoFees(baseAmount, cryptoFeePct, cryptoSurchargeInBase)
       : 0;
     const totalChargeInBaseCurrency = Math.round((baseAmount + convenienceFee + cryptoFees) * 100) / 100;
     const baseAmountUsd = convertToUsd(baseAmount, baseCurrency, rates);
