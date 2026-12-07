@@ -392,17 +392,18 @@ const PublicContest = () => {
             </div>
             <CardContent className="p-6">
               <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div className={`grid min-w-0 flex-1 gap-4 ${isFreeVoting ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                <div className={`flex min-w-0 flex-1 items-start gap-3 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>
                   {!isFreeVoting && (
-                  <div className="min-w-0">
+                  <div className="min-w-0 shrink-0">
                     <p className="text-sm text-muted-foreground">Vote Price</p>
                     <p className="text-xl font-bold">₦{Number(contest.vote_price).toLocaleString()}</p>
                   </div>
                   )}
-                  <div className="min-w-0">
+                  <div className="min-w-0 max-w-[65%] shrink">
                     <CountdownTimer 
                       endDate={contest.end_date} 
                       startDate={contest.start_date}
+                      align="end"
                     />
                   </div>
                 </div>

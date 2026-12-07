@@ -822,7 +822,7 @@ const ContestantDetail = () => {
 
                 {/* Vote Price & Action */}
                 <div className="p-4 sm:p-6 border-t border-border/50 bg-background">
-                  <div className={`mb-3 flex flex-col gap-3 sm:mb-4 sm:flex-row sm:items-start ${isFreeVoting ? 'sm:justify-end' : 'sm:justify-between'}`}>
+                  <div className={`mb-3 flex items-start gap-3 sm:mb-4 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>
                     {!isFreeVoting && (
                     <div className="min-w-0 shrink-0">
                       <p className="text-xs sm:text-sm text-muted-foreground">Vote Price</p>
@@ -834,10 +834,11 @@ const ContestantDetail = () => {
                     </div>
                     )}
                     {!isEnded && (
-                      <div className="min-w-0 w-full sm:w-auto">
+                      <div className="min-w-0 max-w-[60%] shrink">
                         <CountdownTimer
                           endDate={contest.end_date}
                           startDate={contest.start_date}
+                          align="end"
                         />
                       </div>
                     )}

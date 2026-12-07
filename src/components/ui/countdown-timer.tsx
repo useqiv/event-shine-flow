@@ -7,6 +7,7 @@ interface CountdownTimerProps {
   endDate: string;
   startDate?: string;
   className?: string;
+  align?: 'start' | 'end';
 }
 
 interface TimeLeft {
@@ -57,10 +58,12 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   endDate,
   startDate,
   className = '',
+  align = 'start',
 }) => {
   const initial = calculateTimeLeft(endDate, startDate);
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(initial.timeLeft);
   const [status, setStatus] = useState<'upcoming' | 'active' | 'ended'>(initial.status);
+  const isEndAligned = align === 'end';
 
   useEffect(() => {
     const tick = () => {
@@ -77,7 +80,13 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
 
   if (status === 'ended') {
     return (
-      <div className={cn('flex min-w-0 items-center gap-2 text-destructive', className)}>
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-2 text-destructive',
+          isEndAligned && 'justify-end text-right',
+          className,
+        )}
+      >
         <Clock className="h-4 w-4 shrink-0" />
         <span className="font-medium">Voting has ended</span>
       </div>
@@ -92,7 +101,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
 
   const TimeBlock = ({ value, label }: { value: number; label: string }) => (
     <div className="flex min-w-0 flex-col items-center">
-      <div className="min-w-[2.25rem] rounded-md bg-primary/10 px-1.5 py-1 text-center text-sm font-bold text-primary sm:min-w-[2.75rem] sm:rounded-lg sm:px-2.5 sm:text-base md:min-w-[3rem] md:px-3 md:text-xl">
+      <div className="min-w-[2rem] rounded-md bg-primary/10 px-1 py-1 text-center text-xs font-bold text-primary sm:min-w-[2.75rem] sm:rounded-lg sm:px-2.5 sm:text-base md:min-w-[3rem] md:px-3 md:text-xl">
         {value.toString().padStart(2, '0')}
       </div>
       <span className="mt-1 text-[9px] text-muted-foreground sm:text-[10px] md:text-xs">{label}</span>
@@ -100,12 +109,22 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   );
 
   return (
-    <div className={cn('min-w-0', className)}>
-      <div className="mb-1.5 flex min-w-0 items-center gap-1">
+    <div className={cn('min-w-0', isEndAligned && 'text-right', className)}>
+      <div
+        className={cn(
+          'mb-1.5 flex min-w-0 items-center gap-1',
+          isEndAligned && 'justify-end',
+        )}
+      >
         <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground sm:h-4 sm:w-4" />
         <span className="truncate text-xs text-muted-foreground">{statusLabel}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 md:gap-2">
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-0.5 sm:gap-1.5 md:gap-2',
+          isEndAligned && 'justify-end',
+        )}
+      >
         <TimeBlock value={timeLeft.days} label="Days" />
         <span className="text-sm font-bold text-muted-foreground sm:text-lg">:</span>
         <TimeBlock value={timeLeft.hours} label="Hrs" />
