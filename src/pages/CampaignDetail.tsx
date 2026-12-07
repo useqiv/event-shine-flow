@@ -275,10 +275,7 @@ const CampaignDetail: React.FC = () => {
 
               {/* Title & Creator */}
               <div>
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
-                  <h1 className="text-3xl font-bold">{campaign.title}</h1>
-                  <FollowButton entityType="campaign" entityId={campaign.id} showCount />
-                </div>
+                <h1 className="text-3xl font-bold mb-2">{campaign.title}</h1>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Avatar className="h-6 w-6">
                     <AvatarImage src={campaign.creator?.avatar_url || undefined} />
@@ -295,10 +292,11 @@ const CampaignDetail: React.FC = () => {
                 <CardHeader>
                   <CardTitle>About this campaign</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                   <div className="prose prose-sm max-w-none">
                     {campaign.description || campaign.short_description || 'No description provided.'}
                   </div>
+                  <FollowButton entityType="campaign" entityId={campaign.id} showCount />
                 </CardContent>
               </Card>
 

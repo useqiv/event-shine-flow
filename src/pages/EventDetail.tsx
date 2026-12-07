@@ -302,10 +302,7 @@ const EventDetail = () => {
                 )}
               </div>
               <CardContent className="p-6">
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                  <h1 className="text-2xl md:text-3xl font-bold">{event.title}</h1>
-                  <FollowButton entityType="event" entityId={event.id} showCount />
-                </div>
+                <h1 className="text-2xl md:text-3xl font-bold">{event.title}</h1>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
                   <div className="flex items-start gap-3">
@@ -344,6 +341,10 @@ const EventDetail = () => {
                     <p className="text-muted-foreground">{event.description}</p>
                   </div>
                 )}
+
+                <div className="mt-4">
+                  <FollowButton entityType="event" entityId={event.id} showCount />
+                </div>
 
                 {/* Social Share */}
                 <div className="mt-6 pt-6 border-t">

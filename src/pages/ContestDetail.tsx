@@ -526,18 +526,18 @@ const ContestDetail = () => {
                   />
                 </div>
               </div>
-              <div className="flex items-center gap-2 flex-wrap justify-end">
-                <FollowButton entityType="contest" entityId={contest.id} showCount />
-                <ShareButtons 
-                  title={contest.title} 
-                  description={contest.description || `Vote now in ${contest.title}`}
-                  url={contestShareUrl}
-                />
-              </div>
+              <ShareButtons 
+                title={contest.title} 
+                description={contest.description || `Vote now in ${contest.title}`}
+                url={contestShareUrl}
+              />
             </div>
           {contest.description && (
               <p className="mt-4 text-muted-foreground">{contest.description}</p>
             )}
+            <div className="mt-4">
+              <FollowButton entityType="contest" entityId={contest.id} showCount />
+            </div>
           </CardContent>
         </Card>
 
