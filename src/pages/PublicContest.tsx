@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CountdownTimer } from '@/components/ui/countdown-timer';
 import { ShareButtons } from '@/components/ui/share-buttons';
+import { FollowButton } from '@/components/FollowButton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { LiveContestView } from '@/components/live/LiveContestView';
 import PaymentModal from '@/components/PaymentModal';
@@ -401,11 +402,14 @@ const PublicContest = () => {
                     />
                   </div>
                 </div>
-                <ShareButtons 
-                  title={contest.title} 
-                  description={contest.description || `Vote now in ${contest.title}`}
-                  url={contestShareUrl}
-                />
+                <div className="flex items-center gap-2 flex-wrap justify-end">
+                  <FollowButton entityType="contest" entityId={contest.id} showCount />
+                  <ShareButtons 
+                    title={contest.title} 
+                    description={contest.description || `Vote now in ${contest.title}`}
+                    url={contestShareUrl}
+                  />
+                </div>
               </div>
               {contest.description && (
                 <p className="mt-4 text-muted-foreground">{contest.description}</p>

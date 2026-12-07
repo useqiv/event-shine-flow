@@ -22,6 +22,7 @@ import { ShareButtons, ContestantShareButton } from '@/components/ui/share-butto
 import { CountdownTimer } from '@/components/ui/countdown-timer';
 import PaymentModal from '@/components/PaymentModal';
 import { FavoriteButton } from '@/components/dashboard/FavoriteButton';
+import { FollowButton } from '@/components/FollowButton';
 import { formatCurrency } from '@/components/ui/currency-selector';
 import CurrencyDisplay from '@/components/ui/currency-display';
 import LiveRatesIndicator from '@/components/ui/live-rates-indicator';
@@ -520,11 +521,14 @@ const ContestDetail = () => {
                   />
                 </div>
               </div>
-              <ShareButtons 
-                title={contest.title} 
-                description={contest.description || `Vote now in ${contest.title}`}
-                url={contestShareUrl}
-              />
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                <FollowButton entityType="contest" entityId={contest.id} showCount />
+                <ShareButtons 
+                  title={contest.title} 
+                  description={contest.description || `Vote now in ${contest.title}`}
+                  url={contestShareUrl}
+                />
+              </div>
             </div>
           {contest.description && (
               <p className="mt-4 text-muted-foreground">{contest.description}</p>

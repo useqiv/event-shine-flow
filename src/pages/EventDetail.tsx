@@ -14,6 +14,7 @@ import { useWallet, useWalletCurrencyBalances } from '@/hooks/useWallet';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import SocialShareButtons from '@/components/SocialShareButtons';
+import { FollowButton } from '@/components/FollowButton';
 import { getEventShareUrl, getEventUrl, getSocialOgImageUrl } from '@/lib/urlHelpers';
 import PaymentModal from '@/components/PaymentModal';
 import GuestTicketSuccess from '@/components/GuestTicketSuccess';
@@ -301,7 +302,10 @@ const EventDetail = () => {
                 )}
               </div>
               <CardContent className="p-6">
-                <h1 className="text-2xl md:text-3xl font-bold">{event.title}</h1>
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <h1 className="text-2xl md:text-3xl font-bold">{event.title}</h1>
+                  <FollowButton entityType="event" entityId={event.id} showCount />
+                </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
                   <div className="flex items-start gap-3">

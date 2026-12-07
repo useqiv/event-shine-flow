@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Heart, Users, Target, Clock, Share2, ArrowLeft, User, MessageSquare, CreditCard, Wallet, AlertCircle } from 'lucide-react';
 import SocialShareButtons from '@/components/SocialShareButtons';
+import { FollowButton } from '@/components/FollowButton';
 import DonorLeaderboard from '@/components/DonorLeaderboard';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
@@ -271,7 +272,10 @@ const CampaignDetail: React.FC = () => {
 
               {/* Title & Creator */}
               <div>
-                <h1 className="text-3xl font-bold mb-2">{campaign.title}</h1>
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
+                  <h1 className="text-3xl font-bold">{campaign.title}</h1>
+                  <FollowButton entityType="campaign" entityId={campaign.id} showCount />
+                </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Avatar className="h-6 w-6">
                     <AvatarImage src={campaign.creator?.avatar_url || undefined} />

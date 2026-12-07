@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Heart, Users, Target, Clock, Search, Plus, TrendingUp, SlidersHorizontal } from 'lucide-react';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
+import { FollowButton } from '@/components/FollowButton';
 import { format, formatDistanceToNow, isPast } from 'date-fns';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -430,11 +431,14 @@ const CampaignCard: React.FC<CampaignCardProps> = ({ campaign, featured }) => {
       </Link>
       
       <CardHeader className="pb-2">
-        <Link to={`/campaigns/${campaign.id}`}>
-          <CardTitle className="line-clamp-1 hover:text-primary transition-colors">
-            {campaign.title}
-          </CardTitle>
-        </Link>
+        <div className="flex items-start justify-between gap-2">
+          <Link to={`/campaigns/${campaign.id}`} className="min-w-0 flex-1">
+            <CardTitle className="line-clamp-1 hover:text-primary transition-colors">
+              {campaign.title}
+            </CardTitle>
+          </Link>
+          <FollowButton entityType="campaign" entityId={campaign.id} size="sm" />
+        </div>
         <CardDescription className="line-clamp-2">
           {campaign.short_description || campaign.description}
         </CardDescription>

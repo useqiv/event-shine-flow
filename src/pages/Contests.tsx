@@ -14,6 +14,7 @@ import { Trophy, Search, Filter, Calendar, Heart } from 'lucide-react';
 import { format } from 'date-fns';
 import { useIsSaved, useToggleSave } from '@/hooks/useSavedItems';
 import { useAuth } from '@/contexts/AuthContext';
+import { FollowButton } from '@/components/FollowButton';
 import { formatCurrency } from '@/components/ui/currency-selector';
 import { getBreadcrumbSchema } from '@/lib/structuredData';
 
@@ -52,14 +53,17 @@ const ContestCard = ({ contest }: { contest: any }) => {
               {contest.category}
             </Badge>
           </div>
-          {user && (
-            <button 
-              onClick={handleToggleSave}
-              className="absolute top-3 right-3 h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center hover:bg-background transition-colors"
-            >
-              <Heart className={`h-4 w-4 ${isSaved ? 'fill-primary text-primary' : 'text-muted-foreground'}`} />
-            </button>
-          )}
+          <div className="absolute top-3 right-3 flex items-center gap-2">
+            <FollowButton entityType="contest" entityId={contest.id} iconOnly />
+            {user && (
+              <button 
+                onClick={handleToggleSave}
+                className="h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center hover:bg-background transition-colors"
+              >
+                <Heart className={`h-4 w-4 ${isSaved ? 'fill-primary text-primary' : 'text-muted-foreground'}`} />
+              </button>
+            )}
+          </div>
           
         </div>
         <CardContent className="p-4">
