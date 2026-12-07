@@ -309,7 +309,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
             )}
             {feeBreakdown.paymentMethodFee + feeBreakdown.convenienceFee > 0 && (
               <div className="flex justify-between text-sm text-muted-foreground">
-                <span>Processing Fee</span>
+                <span>VAT</span>
                 <span>+{formatCurrency(feeBreakdown.paymentMethodFee + feeBreakdown.convenienceFee, effectiveCurrency)}</span>
               </div>
             )}
