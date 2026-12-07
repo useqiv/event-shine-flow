@@ -390,14 +390,6 @@ const PublicContest = () => {
                   <Badge variant="secondary" className="text-lg px-4 py-2">Voting opens soon</Badge>
                 </div>
               )}
-              {contest.is_live_voting && !isEnded && !hasNotStarted && (
-                <div className="absolute top-4 left-4">
-                  <Badge className="bg-red-500 text-white animate-pulse text-sm px-3 py-1.5">
-                    <Radio className="h-3.5 w-3.5 mr-1.5" />
-                    LIVE NOW
-                  </Badge>
-                </div>
-              )}
             </div>
             <CardContent className="p-6">
               <div className={`mb-4 flex min-w-0 items-start gap-3 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>

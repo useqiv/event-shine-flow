@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Activity, TrendingUp, Users, Zap, Trophy } from 'lucide-react';
+import { Activity, Users, Zap, Trophy, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { normalizeVoteDisplayMode, type VoteDisplayMode } from '@/lib/voteDisplay';
 
@@ -80,13 +80,11 @@ export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
       if (newCount > prevCount) {
         const voteDiff = newCount - prevCount;
         
-        // Trigger animation
         setAnimatingVotes(prev => ({ ...prev, [contestant.id]: true }));
         setTimeout(() => {
           setAnimatingVotes(prev => ({ ...prev, [contestant.id]: false }));
         }, 1000);
 
-        // Record surge
         const surge: VoteSurge = {
           contestantId: contestant.id,
           contestantName: contestant.name,
@@ -102,113 +100,150 @@ export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
     });
   }, [contestants, onVoteSurge]);
 
-  // Calculate leader percentage
   const maxVotes = Math.max(...contestants.map(c => c.vote_count), 1);
   const rankedContestants = [...contestants].sort((a, b) => b.vote_count - a.vote_count);
 
   return (
-    <Card className="overflow-hidden border-2 border-primary/20 bg-gradient-to-br from-background to-secondary/30">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Activity className="h-5 w-5 text-primary animate-pulse" />
-            Live Voting
-          </CardTitle>
+    <Card className="overflow-hidden border border-border/80 shadow-sm">
+      <CardHeader className="pb-3 space-y-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary animate-pulse shrink-0" />
+              Live Voting
+            </CardTitle>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+              {displayedTotalVotes.toLocaleString()} total vote{displayedTotalVotes === 1 ? '' : 's'}
+            </p>
+          </div>
           {isLive && (
-            <Badge variant="default" className="bg-red-500 animate-pulse">
+            <Badge className="bg-red-500 text-white animate-pulse shrink-0">
               <span className="mr-1.5 h-2 w-2 rounded-full bg-white inline-block" />
               LIVE
             </Badge>
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
 
-        {/* Horizontal leaderboard */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Trophy className="h-4 w-4" />
-            Top Contestants
+      <CardContent className="space-y-4 pt-0">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <Trophy className="h-4 w-4 text-amber-500" />
+              Top Contestants
+            </div>
+            <span className="text-xs text-muted-foreground">
+              Ranked by votes
+            </span>
           </div>
-          <div className="overflow-x-auto overscroll-x-contain pb-2">
-            <div className="flex gap-3 min-w-max">
-              {rankedContestants.map((contestant, index) => {
-                const percentage = (contestant.vote_count / maxVotes) * 100;
-                const isAnimating = animatingVotes[contestant.id];
 
-                return (
-                  <div
-                    key={contestant.id}
-                    className={cn(
-                      "relative rounded-lg p-2 transition-all duration-300 w-[220px] shrink-0",
-                      "border border-border bg-card/70",
-                      isAnimating && "ring-2 ring-green-500 bg-green-500/10",
-                      index === 0 && "bg-yellow-500/10"
-                    )}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "text-xs w-6 h-6 flex items-center justify-center p-0",
-                            index === 0 && "bg-yellow-500 text-white border-yellow-500",
-                            index === 1 && "bg-gray-400 text-white border-gray-400",
-                            index === 2 && "bg-amber-600 text-white border-amber-600"
-                          )}
-                        >
-                          {index + 1}
-                        </Badge>
-                        <span className="font-medium text-sm truncate">
-                          {contestant.name}
-                        </span>
-                      </div>
-                      {voteDisplayMode === 'count' && (
-                        <span
-                          className={cn(
-                            "text-sm font-bold tabular-nums transition-all ml-2",
-                            isAnimating && "text-green-500 scale-110"
-                          )}
-                        >
-                          {contestant.vote_count.toLocaleString()}
-                        </span>
+          <div className="rounded-xl border border-border/70 bg-secondary/20 divide-y divide-border/60 overflow-hidden">
+            {rankedContestants.map((contestant, index) => {
+              const percentage = (contestant.vote_count / maxVotes) * 100;
+              const isAnimating = animatingVotes[contestant.id];
+              const isTopThree = index < 3;
+
+              return (
+                <div
+                  key={contestant.id}
+                  className={cn(
+                    "relative px-3 py-3 sm:px-4 transition-colors",
+                    isAnimating && "bg-green-500/10",
+                    index === 0 && "bg-amber-500/5"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        "h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shrink-0",
+                        index === 0 && "bg-yellow-500 text-white",
+                        index === 1 && "bg-slate-400 text-white",
+                        index === 2 && "bg-amber-700 text-white",
+                        !isTopThree && "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      {index + 1}
+                    </div>
+
+                    <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-full overflow-hidden bg-muted shrink-0 ring-1 ring-border/60">
+                      {contestant.photo_url ? (
+                        <img
+                          src={contestant.photo_url}
+                          alt={contestant.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center">
+                          <User className="h-5 w-5 text-muted-foreground" />
+                        </div>
                       )}
                     </div>
-                    {voteDisplayMode === 'progress_bar' && (
-                      <Progress
-                        value={percentage}
-                        className={cn(
-                          "h-2 transition-all",
-                          isAnimating && "bg-green-200"
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium text-sm sm:text-base truncate">
+                          {contestant.name}
+                        </p>
+                        <span
+                          className={cn(
+                            "text-sm font-semibold tabular-nums shrink-0 transition-all",
+                            isAnimating && "text-green-600 scale-105"
+                          )}
+                        >
+                          {voteDisplayMode === 'progress_bar'
+                            ? `${Math.round(percentage)}%`
+                            : contestant.vote_count.toLocaleString()}
+                        </span>
+                      </div>
+
+                      <div className="mt-1.5">
+                        {voteDisplayMode === 'progress_bar' ? (
+                          <Progress
+                            value={percentage}
+                            className={cn(
+                              "h-2",
+                              isAnimating && "bg-green-200"
+                            )}
+                          />
+                        ) : (
+                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all duration-500",
+                                index === 0 ? "bg-yellow-500" : "bg-primary/70",
+                                isAnimating && "bg-green-500"
+                              )}
+                              style={{ width: `${Math.max(percentage, 4)}%` }}
+                            />
+                          </div>
                         )}
-                      />
-                    )}
+                      </div>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Recent Vote Activity */}
         {recentSurges.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <Zap className="h-4 w-4 text-yellow-500" />
               Recent Activity
             </div>
-            <div className="space-y-1 max-h-32 overflow-y-auto">
+            <div className="space-y-1.5 max-h-32 overflow-y-auto">
               {recentSurges.map((surge, index) => (
                 <div
                   key={`${surge.contestantId}-${surge.timestamp}`}
                   className={cn(
-                    "flex items-center justify-between text-xs p-2 rounded bg-secondary/50 animate-in fade-in duration-300",
+                    "flex items-center justify-between gap-2 text-xs p-2.5 rounded-lg bg-secondary/50 animate-in fade-in duration-300",
                     index === 0 && "bg-green-500/10"
                   )}
                   style={{ animationDelay: `${index * 50}ms` }}
                 >
-                  <span className="truncate">{surge.contestantName}</span>
-                  <Badge variant="secondary" className="text-green-600 bg-green-100">
+                  <span className="truncate font-medium">{surge.contestantName}</span>
+                  <Badge variant="secondary" className="text-green-700 bg-green-100 shrink-0">
                     +{surge.votes} vote{surge.votes > 1 ? 's' : ''}
                   </Badge>
                 </div>
@@ -217,10 +252,9 @@ export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
           </div>
         )}
 
-        {/* Viewers indicator */}
-        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-2 border-t">
+        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-1 border-t border-border/60">
           <Users className="h-3 w-3" />
-          <span>Real-time updates enabled</span>
+          <span>Updates live as votes come in</span>
         </div>
       </CardContent>
     </Card>
