@@ -1015,8 +1015,8 @@ const ContestDetail = () => {
         )}
         </div>
       {isVoteSelectionOpen && selectedContestant && (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <Card className="w-full max-w-md">
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+          <Card className="w-full max-w-none rounded-none border-x-0 sm:max-w-md sm:rounded-lg sm:border-x">
             <CardHeader>
               <CardTitle>
                 {freeVoteSuccess ? 'Vote confirmed' : `Vote for ${selectedContestant.name}`}
@@ -1039,7 +1039,7 @@ const ContestDetail = () => {
                 ) : (
                 <>
                 <p className="text-sm font-medium mb-2">Number of Votes</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                   {normalizedVoteOptions.map((option) => (
                     <Button
                       key={option.vote_quantity}
@@ -1049,8 +1049,9 @@ const ContestDetail = () => {
                         setVoteQuantity(option.vote_quantity);
                         setVoteQuantityDraft(String(option.vote_quantity));
                       }}
+                      className="h-9 px-2 text-sm font-medium"
                     >
-                      {option.vote_quantity} {option.vote_quantity === 1 ? 'vote' : 'votes'}
+                      {option.vote_quantity}
                     </Button>
                   ))}
                 </div>

@@ -976,7 +976,7 @@ const ContestantDetail = () => {
 
       {/* Vote Selection Dialog */}
       <Dialog open={isVoteSelectionOpen} onOpenChange={closeVoteDialog}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md mx-auto">
+        <DialogContent className="w-full max-w-none rounded-none border-x-0 sm:max-w-md sm:rounded-lg sm:border-x px-4 sm:px-6">
           <DialogHeader>
             <DialogTitle className="capitalize text-base sm:text-lg">
               {freeVoteSuccess ? 'Vote confirmed' : `Vote for ${contestant.name}`}
@@ -1004,16 +1004,17 @@ const ContestantDetail = () => {
               </p>
             ) : (
             <>
-              <div className="grid grid-cols-3 gap-2 py-3 sm:py-4">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 py-3 sm:py-4">
                 {normalizedVoteOptions.map((option) => (
                   <Button
                     key={option.vote_quantity}
                     variant={voteQuantity === option.vote_quantity ? "default" : "outline"}
+                    size="sm"
                     onClick={() => {
                       setVoteQuantity(option.vote_quantity);
                       setVoteQuantityDraft(String(option.vote_quantity));
                     }}
-                    className="h-12 sm:h-16 text-base sm:text-lg font-semibold"
+                    className="h-9 px-2 text-sm font-medium"
                     style={voteQuantity === option.vote_quantity ? { backgroundColor: primaryColor } : undefined}
                   >
                     {option.vote_quantity}
