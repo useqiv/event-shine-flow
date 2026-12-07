@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProfile } from "@/hooks/useProfile";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -13,6 +14,7 @@ const AccountTypeSelection = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [checkingInvite, setCheckingInvite] = useState(true);
   const { user } = useAuth();
+  const { data: profile } = useProfile();
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -88,6 +90,20 @@ const AccountTypeSelection = () => {
       if (rpcError) throw rpcError;
 
       localStorage.removeItem('pendingReferral');
+
+      // Send welcome email after successful registration
+      if (user.email) {
+        supabase.functions.invoke('send-welcome-email', {
+          body: {
+            userId: user.id,
+            email: user.email,
+            fullName: profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || '',
+            accountType: selectedType,
+          },
+        }).catch((err) => {
+          console.error('Failed to send welcome email:', err);
+        });
+      }
 
       // Update caches immediately to avoid redirect races
       queryClient.setQueryData(['profile', user.id], (prev: any) =>
