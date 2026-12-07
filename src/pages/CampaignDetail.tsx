@@ -296,7 +296,14 @@ const CampaignDetail: React.FC = () => {
                   <div className="prose prose-sm max-w-none">
                     {campaign.description || campaign.short_description || 'No description provided.'}
                   </div>
-                  <FollowButton entityType="campaign" entityId={campaign.id} showCount />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <FollowButton entityType="campaign" entityId={campaign.id} showCount />
+                    <SocialShareButtons
+                      url={campaignShareUrl}
+                      title={campaign.title}
+                      description={ogDescription}
+                    />
+                  </div>
                 </CardContent>
               </Card>
 
@@ -545,16 +552,6 @@ const CampaignDetail: React.FC = () => {
                     </DialogContent>
                   </Dialog>
 
-                  {/* Share */}
-                  <div className="space-y-3">
-                    <p className="text-sm font-medium text-center">Share this campaign</p>
-                    <SocialShareButtons 
-                      url={campaignShareUrl}
-                      title={campaign.title}
-                      description={ogDescription}
-                      className="justify-center"
-                    />
-                  </div>
                 </CardContent>
               </Card>
             </div>

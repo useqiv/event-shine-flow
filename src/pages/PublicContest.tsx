@@ -391,33 +391,31 @@ const PublicContest = () => {
               )}
             </div>
             <CardContent className="p-6">
-              <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div className={`flex min-w-0 flex-1 items-start gap-3 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>
-                  {!isFreeVoting && (
-                  <div className="min-w-0 shrink-0">
-                    <p className="text-sm text-muted-foreground">Vote Price</p>
-                    <p className="text-xl font-bold">₦{Number(contest.vote_price).toLocaleString()}</p>
-                  </div>
-                  )}
-                  <div className="min-w-0 max-w-[65%] shrink">
-                    <CountdownTimer 
-                      endDate={contest.end_date} 
-                      startDate={contest.start_date}
-                      align="end"
-                    />
-                  </div>
+              <div className={`mb-4 flex min-w-0 items-start gap-3 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>
+                {!isFreeVoting && (
+                <div className="min-w-0 shrink-0">
+                  <p className="text-sm text-muted-foreground">Vote Price</p>
+                  <p className="text-xl font-bold">₦{Number(contest.vote_price).toLocaleString()}</p>
                 </div>
+                )}
+                <div className="min-w-0 max-w-[65%] shrink">
+                  <CountdownTimer 
+                    endDate={contest.end_date} 
+                    startDate={contest.start_date}
+                    align="end"
+                  />
+                </div>
+              </div>
+              {contest.description && (
+                <p className="mt-4 text-muted-foreground">{contest.description}</p>
+              )}
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <FollowButton entityType="contest" entityId={contest.id} showCount />
                 <ShareButtons 
                   title={contest.title} 
                   description={contest.description || `Vote now in ${contest.title}`}
                   url={contestShareUrl}
                 />
-              </div>
-              {contest.description && (
-                <p className="mt-4 text-muted-foreground">{contest.description}</p>
-              )}
-              <div className="mt-4">
-                <FollowButton entityType="contest" entityId={contest.id} showCount />
               </div>
             </CardContent>
           </Card>

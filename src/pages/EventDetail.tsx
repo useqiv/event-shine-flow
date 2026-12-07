@@ -342,13 +342,8 @@ const EventDetail = () => {
                   </div>
                 )}
 
-                <div className="mt-4">
+                <div className="mt-4 flex flex-wrap items-center gap-3">
                   <FollowButton entityType="event" entityId={event.id} showCount />
-                </div>
-
-                {/* Social Share */}
-                <div className="mt-6 pt-6 border-t">
-                  <h3 className="font-semibold mb-3">Share this event</h3>
                   <SocialShareButtons
                     url={eventShareUrl}
                     title={event.title}
