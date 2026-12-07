@@ -16,7 +16,7 @@ import { useRealtimeContestants, useRealtimeContest } from '@/hooks/useRealtimeC
 import { useWallet, useWalletCurrencyBalances } from '@/hooks/useWallet';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { ShareButtons } from '@/components/ui/share-buttons';
+import SocialShareButtons from '@/components/SocialShareButtons';
 import { CountdownTimer } from '@/components/ui/countdown-timer';
 import PaymentModal from '@/components/PaymentModal';
 import { FavoriteButton } from '@/components/dashboard/FavoriteButton';
@@ -26,7 +26,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '@/integrations/supabase/client';
 import { 
   Trophy, 
-  Calendar, 
   Vote, 
   ArrowLeft, 
   Users,
@@ -39,7 +38,6 @@ import {
   TrendingUp,
   Sparkles,
 } from 'lucide-react';
-import { format } from 'date-fns';
 import { getContestUrl, getContestantUrl, createContestantSlug, getContestantShareUrl, isValidUUID, getSocialOgImageUrl } from '@/lib/urlHelpers';
 import { getContestVotingStatus, getVotingNotOpenMessage } from '@/lib/contestVoting';
 import { ContestantVoteDisplay } from '@/components/contest/ContestantVoteDisplay';
@@ -872,48 +870,18 @@ const ContestantDetail = () => {
               </Card>
             )}
 
-            {/* Contest Period */}
-            <Card>
-              <CardContent className="p-4 sm:p-6">
-                <div className="flex items-start gap-3 sm:gap-4">
-                  <div 
-                    className="p-2.5 sm:p-3 rounded-lg sm:rounded-xl flex-shrink-0"
-                    style={{ backgroundColor: `${primaryColor}15` }}
-                  >
-                    <Calendar className="h-4 w-4 sm:h-5 sm:w-5" style={{ color: primaryColor }} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-sm sm:text-base mb-0.5 sm:mb-1">Contest Period</h3>
-                    <p className="break-words text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                      <span className="block sm:inline">
-                        {format(new Date(contest.start_date), 'MMM d, yyyy')}
-                      </span>
-                      <span className="hidden sm:inline"> — </span>
-                      <span className="mt-0.5 block sm:mt-0 sm:inline">
-                        {format(new Date(contest.end_date), 'MMM d, yyyy')}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Share Actions */}
-            <div className="flex flex-wrap gap-2 sm:gap-3">
-              <Button
-                variant="outline"
-                onClick={handleCopyLink}
-                className="flex-1 sm:flex-none h-9 sm:h-10 text-xs sm:text-sm"
-              >
-                <Copy className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                Copy Link
-              </Button>
-              
-              <ShareButtons 
+            {/* Share profile */}
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-sm font-medium sm:text-base">Share this profile</h3>
+                <p className="text-xs text-muted-foreground sm:text-sm">
+                  Help {contestant.name} get more votes
+                </p>
+              </div>
+              <SocialShareButtons
+                url={contestantShareUrl}
                 title={`Vote for ${contestant.name} in ${contest.title}`}
                 description={contestant.bio || `Support ${contestant.name} by voting!`}
-                url={contestantShareUrl}
-                imageUrl={contestant.photo_url}
               />
             </div>
           </div>
