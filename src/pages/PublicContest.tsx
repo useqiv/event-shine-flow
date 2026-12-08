@@ -372,7 +372,7 @@ const PublicContest = () => {
             >
               {contest.category}
             </Badge>
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground">{contest.title}</h1>
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-foreground">{contest.title}</h1>
           </div>
           {isEnded && (
             <div className="absolute top-4 right-4">
