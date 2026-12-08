@@ -193,7 +193,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
           No contestants yet
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div className="flex flex-col gap-3">
           {ranked.map((contestant, index) => {
             const delta = rankDeltas[contestant.id] || 'same';
             const isAnimating = animatingVotes[contestant.id];
@@ -207,7 +207,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   else rowRefs.current.delete(contestant.id);
                 }}
                 className={cn(
-                  'relative flex flex-col items-center text-center gap-3 rounded-xl border border-border/60 bg-card p-4 will-change-transform',
+                  'relative flex flex-row items-center gap-3 sm:gap-4 rounded-xl border border-border/60 bg-card p-3 sm:p-4 will-change-transform',
                   isAnimating && 'ring-2 ring-green-500/70 bg-green-500/5',
                   delta === 'up' && 'ring-2 ring-emerald-500/40',
                   delta === 'down' && 'ring-2 ring-rose-500/30',
@@ -223,7 +223,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                 }
               >
                 <span
-                  className="absolute top-3 left-3 w-7 h-7 rounded-full flex items-center justify-center font-bold text-white text-xs"
+                  className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center font-bold text-white text-xs"
                   style={{
                     backgroundColor:
                       index === 0
@@ -238,19 +238,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   {index + 1}
                 </span>
 
-                {(delta === 'up' || delta === 'down') && (
-                  <span
-                    className={cn(
-                      'absolute top-3 right-3 inline-flex items-center gap-0.5 text-[11px] font-semibold',
-                      delta === 'up' ? 'text-emerald-600' : 'text-rose-600',
-                    )}
-                  >
-                    {delta === 'up' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-                    {delta === 'up' ? 'Up' : 'Down'}
-                  </span>
-                )}
-
-                <div className="h-16 w-16 rounded-full bg-muted overflow-hidden ring-1 ring-border/50 mt-1">
+                <div className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-full bg-muted overflow-hidden ring-1 ring-border/50">
                   {contestant.photo_url ? (
                     <img
                       src={contestant.photo_url}
@@ -259,15 +247,28 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                     />
                   ) : (
                     <div className="h-full w-full flex items-center justify-center">
-                      <User className="h-7 w-7 text-muted-foreground" />
+                      <User className="h-6 w-6 text-muted-foreground" />
                     </div>
                   )}
                 </div>
 
-                <div className="min-w-0 w-full space-y-1">
-                  <p className="font-semibold truncate px-1" title={contestant.name}>
-                    {contestant.name}
-                  </p>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <p className="font-semibold truncate" title={contestant.name}>
+                      {contestant.name}
+                    </p>
+                    {(delta === 'up' || delta === 'down') && (
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-0.5 text-[11px] font-semibold shrink-0',
+                          delta === 'up' ? 'text-emerald-600' : 'text-rose-600',
+                        )}
+                      >
+                        {delta === 'up' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+                        {delta === 'up' ? 'Up' : 'Down'}
+                      </span>
+                    )}
+                  </div>
                   {isAnimating && (
                     <p className="text-[11px] text-green-600 font-medium">Vote surge</p>
                   )}
@@ -275,7 +276,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
 
                 <div
                   className={cn(
-                    'transition-transform duration-300',
+                    'shrink-0 transition-transform duration-300',
                     isAnimating && 'scale-105',
                   )}
                 >
