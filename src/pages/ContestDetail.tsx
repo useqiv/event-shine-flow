@@ -37,7 +37,6 @@ import {
   Clock,
   ChevronRight,
   Users,
-  Radio,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useMemo } from 'react';
@@ -535,19 +534,6 @@ const ContestDetail = () => {
           </CardContent>
         </Card>
 
-        {/* Live Voting status + Top Contestants (Grid is the only view) */}
-        {(contest as any).is_live_voting && !contestantsLoading && contestants && contestants.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap min-w-0">
-            {!isEnded && !hasNotStarted && (
-              <Badge className="bg-red-500 text-white animate-pulse shrink-0">
-                <Radio className="h-3 w-3 mr-1" />
-                LIVE NOW
-              </Badge>
-            )}
-            <span className="font-medium">Live Voting</span>
-          </div>
-        )}
-
         <div className="space-y-4">
           {(contest as any).is_live_voting && contestants && contestants.length > 0 && (
             <LiveVotingWidget
@@ -556,6 +542,7 @@ const ContestDetail = () => {
               contestants={[...contestants]
                 .sort((a, b) => b.vote_count - a.vote_count)
                 .slice(0, 10)}
+              isLive={!isEnded && !hasNotStarted}
               voteDisplayMode={voteDisplayMode}
             />
           )}

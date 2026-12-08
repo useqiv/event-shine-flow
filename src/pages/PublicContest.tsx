@@ -19,7 +19,7 @@ import CurrencySelector, { currencies, useConversionDisplay, formatCurrency, get
 import LiveRatesIndicator from '@/components/ui/live-rates-indicator';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Trophy, User, Vote, ExternalLink, Radio, ArrowRightLeft } from 'lucide-react';
+import { Trophy, User, Vote, ExternalLink, ArrowRightLeft } from 'lucide-react';
 import ContestantFilter, { filterContestants } from '@/components/ContestantFilter';
 import { createSlug, getContestShareUrl, getSocialOgImageUrl } from '@/lib/urlHelpers';
 import { getContestVotingStatus, getVotingNotOpenMessage } from '@/lib/contestVoting';
@@ -418,19 +418,6 @@ const PublicContest = () => {
             </CardContent>
           </Card>
 
-          {/* Live Voting status + Top Contestants (Grid is the only view) */}
-          {contest.is_live_voting && !contestantsLoading && contestants && contestants.length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              {!isEnded && !hasNotStarted && (
-                <Badge className="bg-red-500 text-white animate-pulse shrink-0">
-                  <Radio className="h-3 w-3 mr-1" />
-                  LIVE NOW
-                </Badge>
-              )}
-              <span className="font-medium">Live Voting</span>
-            </div>
-          )}
-
           <div className="space-y-4">
             {contest.is_live_voting && contestants && contestants.length > 0 && (
               <LiveVotingWidget
@@ -439,6 +426,7 @@ const PublicContest = () => {
                 contestants={[...contestants]
                   .sort((a, b) => b.vote_count - a.vote_count)
                   .slice(0, 10)}
+                isLive={!isEnded && !hasNotStarted}
                 voteDisplayMode={voteDisplayMode}
               />
             )}

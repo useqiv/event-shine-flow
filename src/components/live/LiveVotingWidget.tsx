@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Activity, Users, Zap, Trophy, User } from 'lucide-react';
+import { Users, Zap, Trophy, User, Radio } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { normalizeVoteDisplayMode, type VoteDisplayMode } from '@/lib/voteDisplay';
 
@@ -29,6 +29,7 @@ interface LiveVotingWidgetProps {
 
 export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
   contestants,
+  isLive = true,
   voteDisplayMode: voteDisplayModeProp,
   onVoteSurge,
 }) => {
@@ -77,14 +78,14 @@ export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
 
   return (
     <Card className="overflow-hidden border border-border/80 shadow-sm">
-      <CardHeader className="pb-3 space-y-0">
-        <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-          <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary animate-pulse shrink-0" />
-          Live Voting
-        </CardTitle>
-      </CardHeader>
+      <CardContent className="space-y-4 p-4 sm:p-6">
+        {isLive && (
+          <Badge className="bg-red-500 text-white animate-pulse">
+            <Radio className="h-3 w-3 mr-1" />
+            LIVE NOW
+          </Badge>
+        )}
 
-      <CardContent className="space-y-4 pt-0">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-medium">
