@@ -8,12 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useContest, useContestants, useVote, useMyContestVotes, useContestVoteOptions } from '@/hooks/useContests';
 import { useContestCategories, ContestCategory } from '@/hooks/useContestCategories';
 import { useRealtimeContestants, useRealtimeContest } from '@/hooks/useRealtimeContestants';
-import { LiveContestView } from '@/components/live/LiveContestView';
 import { LiveVotingWidget } from '@/components/live/LiveVotingWidget';
 
 import { useWallet, useWalletCurrencyBalances } from '@/hooks/useWallet';
@@ -40,7 +38,6 @@ import {
   ChevronRight,
   Users,
   Radio,
-  LayoutGrid,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useMemo } from 'react';
@@ -83,9 +80,6 @@ const ContestDetail = () => {
   const [guestEmail, setGuestEmail] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   
-  // View mode for live voting contests
-  const [viewMode, setViewMode] = useState<'live' | 'standard'>('live');
-
   // Handle vote updates with pulse animation
   const handleVoteUpdate = useCallback((contestantId: string, newVoteCount: number, previousVoteCount: number) => {
     setPulsingContestants(prev => new Set(prev).add(contestantId));
@@ -541,53 +535,19 @@ const ContestDetail = () => {
           </CardContent>
         </Card>
 
-        {/* Live Voting Mode Toggle - visible in both Live and Grid/Standard */}
+        {/* Live Voting status + Top Contestants (Grid is the only view) */}
         {(contest as any).is_live_voting && !contestantsLoading && contestants && contestants.length > 0 && (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              {!isEnded && !hasNotStarted && (
-                <Badge className="bg-red-500 text-white animate-pulse shrink-0">
-                  <Radio className="h-3 w-3 mr-1" />
-                  LIVE NOW
-                </Badge>
-              )}
-              <span className="font-medium">Live Voting</span>
-            </div>
-            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'live' | 'standard')} className="w-full sm:w-auto">
-              <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
-                <TabsTrigger value="live" className="flex items-center justify-center gap-1">
-                  <Radio className="h-3 w-3" />
-                  Live
-                </TabsTrigger>
-                <TabsTrigger value="standard" className="flex items-center justify-center gap-1">
-                  <LayoutGrid className="h-3 w-3" />
-                  Grid
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            {!isEnded && !hasNotStarted && (
+              <Badge className="bg-red-500 text-white animate-pulse shrink-0">
+                <Radio className="h-3 w-3 mr-1" />
+                LIVE NOW
+              </Badge>
+            )}
+            <span className="font-medium">Live Voting</span>
           </div>
         )}
 
-        {/* Live Contest View - When live voting is enabled and in live view mode */}
-        {(contest as any).is_live_voting && viewMode === 'live' && !contestantsLoading && contestants && contestants.length > 0 ? (
-          <LiveContestView
-            contestId={contest.id}
-            contestTitle={contest.title}
-            contestCustomSlug={(contest as any).custom_slug}
-            streamUrl={(contest as any).stream_url}
-            streamPlatform={(contest as any).stream_platform}
-            contestants={contestants}
-            totalVotes={contest.total_votes}
-            votePrice={Number(contest.vote_price)}
-            voteCurrency={contest.vote_currency || 'NGN'}
-            isFreeVoting={isFreeVoting}
-            isVotingLocked={isVotingLocked}
-            primaryColor={primaryColor}
-            voteDisplayMode={voteDisplayMode}
-            onVoteClick={handleVoteClick}
-          />
-        ) : (
-        /* Contestants / Categories - Standard / Grid View */
         <div className="space-y-4">
           {(contest as any).is_live_voting && contestants && contestants.length > 0 && (
             <LiveVotingWidget
@@ -596,7 +556,6 @@ const ContestDetail = () => {
               contestants={[...contestants]
                 .sort((a, b) => b.vote_count - a.vote_count)
                 .slice(0, 10)}
-              isLive={!isEnded && !hasNotStarted}
               voteDisplayMode={voteDisplayMode}
             />
           )}
@@ -919,7 +878,6 @@ const ContestDetail = () => {
             </Card>
           )}
         </div>
-        )}
 
         {/* Voting History - Only show for logged in users */}
         {user && (

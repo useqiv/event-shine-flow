@@ -8,12 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CountdownTimer } from '@/components/ui/countdown-timer';
 import { ShareButtons } from '@/components/ui/share-buttons';
 import { FollowButton } from '@/components/FollowButton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { LiveContestView } from '@/components/live/LiveContestView';
 import { LiveVotingWidget } from '@/components/live/LiveVotingWidget';
 import PaymentModal from '@/components/PaymentModal';
 import CurrencyDisplay from '@/components/ui/currency-display';
@@ -21,7 +19,7 @@ import CurrencySelector, { currencies, useConversionDisplay, formatCurrency, get
 import LiveRatesIndicator from '@/components/ui/live-rates-indicator';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Trophy, User, Vote, ExternalLink, Radio, LayoutGrid, ArrowRightLeft } from 'lucide-react';
+import { Trophy, User, Vote, ExternalLink, Radio, ArrowRightLeft } from 'lucide-react';
 import ContestantFilter, { filterContestants } from '@/components/ContestantFilter';
 import { createSlug, getContestShareUrl, getSocialOgImageUrl } from '@/lib/urlHelpers';
 import { getContestVotingStatus, getVotingNotOpenMessage } from '@/lib/contestVoting';
@@ -47,7 +45,6 @@ const PublicContest = () => {
   const [guestEmail, setGuestEmail] = useState('');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useState<'live' | 'standard'>('standard');
   const [paymentCurrency, setPaymentCurrency] = useState<string>('');
 
   // Fetch contest by slug
@@ -421,53 +418,19 @@ const PublicContest = () => {
             </CardContent>
           </Card>
 
-          {/* Live Voting Mode Toggle - visible in both Live and Grid */}
+          {/* Live Voting status + Top Contestants (Grid is the only view) */}
           {contest.is_live_voting && !contestantsLoading && contestants && contestants.length > 0 && (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                {!isEnded && !hasNotStarted && (
-                  <Badge className="bg-red-500 text-white animate-pulse shrink-0">
-                    <Radio className="h-3 w-3 mr-1" />
-                    LIVE NOW
-                  </Badge>
-                )}
-                <span className="font-medium">Live Voting</span>
-              </div>
-              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'live' | 'standard')} className="w-full sm:w-auto">
-                <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
-                  <TabsTrigger value="live" className="flex items-center justify-center gap-1">
-                    <Radio className="h-3 w-3" />
-                    Live
-                  </TabsTrigger>
-                  <TabsTrigger value="standard" className="flex items-center justify-center gap-1">
-                    <LayoutGrid className="h-3 w-3" />
-                    Grid
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              {!isEnded && !hasNotStarted && (
+                <Badge className="bg-red-500 text-white animate-pulse shrink-0">
+                  <Radio className="h-3 w-3 mr-1" />
+                  LIVE NOW
+                </Badge>
+              )}
+              <span className="font-medium">Live Voting</span>
             </div>
           )}
 
-          {/* Live Contest View */}
-          {contest.is_live_voting && viewMode === 'live' && !contestantsLoading && contestants && contestants.length > 0 ? (
-            <LiveContestView
-              contestId={contest.id}
-              contestTitle={contest.title}
-              contestCustomSlug={contest.custom_slug}
-              streamUrl={contest.stream_url}
-              streamPlatform={contest.stream_platform as any}
-              contestants={contestants}
-              totalVotes={contest.total_votes}
-              votePrice={Number(contest.vote_price)}
-              voteCurrency={contest.vote_currency || 'NGN'}
-              isFreeVoting={isFreeVoting}
-              isVotingLocked={isVotingLocked}
-              primaryColor={primaryColor}
-              voteDisplayMode={voteDisplayMode}
-              onVoteClick={handleVoteClick}
-            />
-          ) : (
-          /* Contestants - Standard / Grid View */
           <div className="space-y-4">
             {contest.is_live_voting && contestants && contestants.length > 0 && (
               <LiveVotingWidget
@@ -476,7 +439,6 @@ const PublicContest = () => {
                 contestants={[...contestants]
                   .sort((a, b) => b.vote_count - a.vote_count)
                   .slice(0, 10)}
-                isLive={!isEnded && !hasNotStarted}
                 voteDisplayMode={voteDisplayMode}
               />
             )}
@@ -579,7 +541,6 @@ const PublicContest = () => {
               </Card>
             )}
           </div>
-          )}
 
           {/* Call to Action - only show for non-authenticated users */}
           {!user && (

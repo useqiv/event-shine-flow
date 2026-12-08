@@ -28,42 +28,14 @@ interface LiveVotingWidgetProps {
 }
 
 export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
-  contestId,
-  totalVotes,
   contestants,
-  isLive = true,
   voteDisplayMode: voteDisplayModeProp,
   onVoteSurge,
 }) => {
   const voteDisplayMode = normalizeVoteDisplayMode(voteDisplayModeProp);
   const [recentSurges, setRecentSurges] = useState<VoteSurge[]>([]);
   const [animatingVotes, setAnimatingVotes] = useState<Record<string, boolean>>({});
-  const [displayedTotalVotes, setDisplayedTotalVotes] = useState(totalVotes);
   const previousVotesRef = useRef<Record<string, number>>({});
-  const previousTotalRef = useRef(totalVotes);
-
-  // Animate total votes counter
-  useEffect(() => {
-    if (totalVotes !== previousTotalRef.current) {
-      const diff = totalVotes - previousTotalRef.current;
-      const steps = Math.min(Math.abs(diff), 20);
-      const stepValue = diff / steps;
-      let current = previousTotalRef.current;
-      
-      const interval = setInterval(() => {
-        current += stepValue;
-        if ((diff > 0 && current >= totalVotes) || (diff < 0 && current <= totalVotes)) {
-          setDisplayedTotalVotes(totalVotes);
-          clearInterval(interval);
-        } else {
-          setDisplayedTotalVotes(Math.round(current));
-        }
-      }, 50);
-
-      previousTotalRef.current = totalVotes;
-      return () => clearInterval(interval);
-    }
-  }, [totalVotes]);
 
   // Detect vote surges (skip first snapshot so existing totals don't animate on page load)
   useEffect(() => {
@@ -106,23 +78,10 @@ export const LiveVotingWidget: React.FC<LiveVotingWidgetProps> = ({
   return (
     <Card className="overflow-hidden border border-border/80 shadow-sm">
       <CardHeader className="pb-3 space-y-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary animate-pulse shrink-0" />
-              Live Voting
-            </CardTitle>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              {displayedTotalVotes.toLocaleString()} total vote{displayedTotalVotes === 1 ? '' : 's'}
-            </p>
-          </div>
-          {isLive && (
-            <Badge className="bg-red-500 text-white animate-pulse shrink-0">
-              <span className="mr-1.5 h-2 w-2 rounded-full bg-white inline-block" />
-              LIVE
-            </Badge>
-          )}
-        </div>
+        <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+          <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary animate-pulse shrink-0" />
+          Live Voting
+        </CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4 pt-0">
