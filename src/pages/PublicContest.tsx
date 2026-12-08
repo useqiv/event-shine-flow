@@ -344,50 +344,52 @@ const PublicContest = () => {
           </div>
         </header>
 
+        {/* Contest Banner — full width on desktop and mobile */}
+        <div className="relative h-80 md:h-[720px] w-full bg-secondary overflow-hidden">
+          {contest.image_url || contest.mobile_image_url ? (
+            <picture>
+              {contest.mobile_image_url && (
+                <source media="(max-width: 767px)" srcSet={contest.mobile_image_url} />
+              )}
+              <img
+                src={contest.image_url || contest.mobile_image_url || ''}
+                alt={contest.title}
+                className="h-full w-full object-cover"
+              />
+            </picture>
+          ) : (
+            <div 
+              className="h-full w-full flex items-center justify-center"
+              style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
+            >
+              <Trophy className="h-24 w-24 text-white/50" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
+          <div className="absolute bottom-4 left-4 right-4 container mx-auto px-4">
+            <Badge 
+              className="mb-2"
+              style={{ backgroundColor: secondaryColor }}
+            >
+              {contest.category}
+            </Badge>
+            <h1 className="text-2xl md:text-3xl font-bold text-foreground">{contest.title}</h1>
+          </div>
+          {isEnded && (
+            <div className="absolute top-4 right-4">
+              <Badge variant="destructive" className="text-lg px-4 py-2">Ended</Badge>
+            </div>
+          )}
+          {hasNotStarted && !isEnded && (
+            <div className="absolute top-4 right-4">
+              <Badge variant="secondary" className="text-lg px-4 py-2">Voting opens soon</Badge>
+            </div>
+          )}
+        </div>
+
         <main className="container mx-auto px-4 py-8">
           {/* Contest Header */}
           <Card className="mb-8 overflow-hidden">
-            <div className="relative h-80 md:h-[720px] bg-secondary overflow-hidden">
-              {contest.image_url || contest.mobile_image_url ? (
-                <picture>
-                  {contest.mobile_image_url && (
-                    <source media="(max-width: 767px)" srcSet={contest.mobile_image_url} />
-                  )}
-                  <img
-                    src={contest.image_url || contest.mobile_image_url || ''}
-                    alt={contest.title}
-                    className="h-full w-full object-cover"
-                  />
-                </picture>
-              ) : (
-                <div 
-                  className="h-full w-full flex items-center justify-center"
-                  style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
-                >
-                  <Trophy className="h-24 w-24 text-white/50" />
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4">
-                <Badge 
-                  className="mb-2"
-                  style={{ backgroundColor: secondaryColor }}
-                >
-                  {contest.category}
-                </Badge>
-                <h1 className="text-2xl md:text-3xl font-bold text-foreground">{contest.title}</h1>
-              </div>
-              {isEnded && (
-                <div className="absolute top-4 right-4">
-                  <Badge variant="destructive" className="text-lg px-4 py-2">Ended</Badge>
-                </div>
-              )}
-              {hasNotStarted && !isEnded && (
-                <div className="absolute top-4 right-4">
-                  <Badge variant="secondary" className="text-lg px-4 py-2">Voting opens soon</Badge>
-                </div>
-              )}
-            </div>
             <CardContent className="p-6">
               <div className={`mb-4 flex min-w-0 items-start gap-3 ${isFreeVoting ? 'justify-end' : 'justify-between'}`}>
                 {!isFreeVoting && (
