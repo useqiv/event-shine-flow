@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { useContest, useContestants, useVote, useMyContestVotes, useContestVoteOptions } from '@/hooks/useContests';
 import { useContestCategories, ContestCategory } from '@/hooks/useContestCategories';
 import { useRealtimeContestants, useRealtimeContest } from '@/hooks/useRealtimeContestants';
-import { LiveVotingWidget } from '@/components/live/LiveVotingWidget';
+import { RealtimeLeaderboard } from '@/components/live/RealtimeLeaderboard';
 
 import { useWallet, useWalletCurrencyBalances } from '@/hooks/useWallet';
 import { useAuth } from '@/contexts/AuthContext';
@@ -541,14 +541,12 @@ const ContestDetail = () => {
 
         <div className="space-y-4">
           {(contest as any).is_live_voting && contestants && contestants.length > 0 && (
-            <LiveVotingWidget
-              contestId={contest.id}
-              totalVotes={contest.total_votes}
-              contestants={[...contestants]
-                .sort((a, b) => b.vote_count - a.vote_count)
-                .slice(0, 10)}
-              isLive={!isEnded && !hasNotStarted}
+            <RealtimeLeaderboard
+              contestants={[...contestants].sort((a, b) => b.vote_count - a.vote_count)}
               voteDisplayMode={voteDisplayMode}
+              primaryColor={primaryColor}
+              secondaryColor={secondaryColor}
+              showLiveBadge={!isEnded && !hasNotStarted}
             />
           )}
           {contestantsLoading ? (

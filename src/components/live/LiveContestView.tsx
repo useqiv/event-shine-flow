@@ -1,8 +1,8 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { LiveVotingWidget } from './LiveVotingWidget';
+import { RealtimeLeaderboard } from './RealtimeLeaderboard';
 import { LiveStreamEmbed } from './LiveStreamEmbed';
 import { User, Radio, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -58,11 +58,6 @@ export const LiveContestView: React.FC<LiveContestViewProps> = ({
   const [isStreamExpanded, setIsStreamExpanded] = useState(false);
   const [highlightedContestant, setHighlightedContestant] = useState<string | null>(null);
 
-  const handleVoteSurge = useCallback((surge: { contestantId: string }) => {
-    setHighlightedContestant(surge.contestantId);
-    setTimeout(() => setHighlightedContestant(null), 2000);
-  }, []);
-
   // Sort contestants by vote count
   const sortedContestants = [...contestants].sort((a, b) => b.vote_count - a.vote_count);
   const leaderboardMaxVotes = sortedContestants[0]?.vote_count || 1;
@@ -104,14 +99,11 @@ export const LiveContestView: React.FC<LiveContestViewProps> = ({
         {/* Left Side - Live Voting Widget & Quick Vote */}
         {(!isStreamExpanded || !streamUrl) && (
           <div className="space-y-4">
-            {/* Live Voting Widget */}
-            <LiveVotingWidget
-              contestId={contestId}
-              totalVotes={totalVotes}
-              contestants={sortedContestants.slice(0, 10)}
-              isLive={true}
+            <RealtimeLeaderboard
+              contestants={sortedContestants}
               voteDisplayMode={voteDisplayMode}
-              onVoteSurge={handleVoteSurge}
+              primaryColor={primaryColor}
+              showLiveBadge={true}
             />
 
             {/* Quick Vote Section */}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
@@ -12,7 +12,7 @@ import { CountdownTimer } from '@/components/ui/countdown-timer';
 import { ShareButtons } from '@/components/ui/share-buttons';
 import { FollowButton } from '@/components/FollowButton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { LiveVotingWidget } from '@/components/live/LiveVotingWidget';
+import { RealtimeLeaderboard } from '@/components/live/RealtimeLeaderboard';
 import PaymentModal from '@/components/PaymentModal';
 import CurrencyDisplay from '@/components/ui/currency-display';
 import CurrencySelector, { currencies, useConversionDisplay, formatCurrency, getCurrencySymbol } from '@/components/ui/currency-selector';
@@ -23,6 +23,7 @@ import ContestantFilter, { filterContestants } from '@/components/ContestantFilt
 import { createSlug, getContestShareUrl, getSocialOgImageUrl } from '@/lib/urlHelpers';
 import { getContestVotingStatus, getVotingNotOpenMessage } from '@/lib/contestVoting';
 import { useContestVoteOptions, useVote } from '@/hooks/useContests';
+import { useRealtimeContest, useRealtimeContestants } from '@/hooks/useRealtimeContestants';
 import { ContestantVoteDisplay } from '@/components/contest/ContestantVoteDisplay';
 import { VoteSuccessContent } from '@/components/contest/VoteSuccessContent';
 import { GuestVoteEmailField } from '@/components/contest/GuestVoteEmailField';
@@ -78,6 +79,15 @@ const PublicContest = () => {
     enabled: !!contest?.id,
   });
   const { data: contestVoteOptions = [] } = useContestVoteOptions(contest?.id || '');
+
+  const { initializeVoteCounts } = useRealtimeContestants(contest?.id || '');
+  useRealtimeContest(contest?.id || '');
+
+  useEffect(() => {
+    if (contestants && contestants.length > 0) {
+      initializeVoteCounts(contestants);
+    }
+  }, [contestants, initializeVoteCounts]);
 
   // Brand colors with fallbacks
   const primaryColor = contest?.brand_primary_color || '#7c3aed';
@@ -423,14 +433,12 @@ const PublicContest = () => {
 
           <div className="space-y-4">
             {contest.is_live_voting && contestants && contestants.length > 0 && (
-              <LiveVotingWidget
-                contestId={contest.id}
-                totalVotes={contest.total_votes}
-                contestants={[...contestants]
-                  .sort((a, b) => b.vote_count - a.vote_count)
-                  .slice(0, 10)}
-                isLive={!isEnded && !hasNotStarted}
+              <RealtimeLeaderboard
+                contestants={[...contestants].sort((a, b) => b.vote_count - a.vote_count)}
                 voteDisplayMode={voteDisplayMode}
+                primaryColor={primaryColor}
+                secondaryColor={secondaryColor}
+                showLiveBadge={!isEnded && !hasNotStarted}
               />
             )}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">

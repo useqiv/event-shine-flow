@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { RealtimeLeaderboard } from '@/components/live/RealtimeLeaderboard';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,8 +13,14 @@ const ContestLiveVoting = () => {
   const { data: contest, isLoading: contestLoading } = useContest(id || '');
   const { data: contestants, isLoading: contestantsLoading } = useContestants(id || '');
 
-  useRealtimeContestants(id || '');
+  const { initializeVoteCounts } = useRealtimeContestants(id || '');
   useRealtimeContest(id || '');
+
+  useEffect(() => {
+    if (contestants && contestants.length > 0) {
+      initializeVoteCounts(contestants);
+    }
+  }, [contestants, initializeVoteCounts]);
 
   const rankedContestants = useMemo(
     () => [...(contestants || [])].sort((a: any, b: any) => b.vote_count - a.vote_count),
@@ -25,11 +31,12 @@ const ContestLiveVoting = () => {
   const secondaryColor = (contest as any)?.brand_secondary_color || '#f97316';
   const logoUrl = (contest as any)?.brand_logo_url as string | undefined;
   const voteDisplayMode = normalizeVoteDisplayMode((contest as any)?.vote_display_mode);
+  const isLiveVotingEnabled = Boolean((contest as any)?.is_live_voting);
 
   if (contestLoading || contestantsLoading) {
     return (
-      <div className="min-h-screen bg-background p-4 sm:p-6">
-        <div className="mx-auto w-full max-w-3xl space-y-6">
+      <div className="min-h-screen bg-background p-3 sm:p-4">
+        <div className="mx-auto w-full space-y-6">
           <Skeleton className="h-16 w-48" />
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-[60vh] w-full" />
@@ -52,10 +59,10 @@ const ContestLiveVoting = () => {
   return (
     <div className="min-h-screen bg-background">
       <div
-        className="px-4 py-5 sm:px-6 text-white"
+        className="px-3 py-4 sm:px-4 text-white"
         style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
       >
-        <div className="mx-auto w-full max-w-5xl flex items-center justify-between gap-4">
+        <div className="mx-auto w-full flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             {logoUrl ? (
               <img
@@ -80,7 +87,12 @@ const ContestLiveVoting = () => {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
+      <div className="mx-auto w-full p-3 sm:p-4">
+        {!isLiveVotingEnabled && (
+          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800">
+            Live Voting is off in contest settings. Enable <strong>Live Voting (Real-time)</strong> so public viewers also get live standings animations.
+          </div>
+        )}
         <RealtimeLeaderboard
           contestants={rankedContestants}
           voteDisplayMode={voteDisplayMode}

@@ -29,18 +29,17 @@ export const useRealtimeContestants = (contestId: string, onVoteUpdate?: VoteUpd
 
           if (!hasBaseline) {
             previousVotesRef.current[newData.id] = newData.vote_count;
-            return;
+          } else {
+            // Call the callback only for real vote increases after baseline is set
+            if (onVoteUpdate && newData.vote_count > previousVoteCount) {
+              onVoteUpdate(newData.id, newData.vote_count, previousVoteCount);
+            }
+            previousVotesRef.current[newData.id] = newData.vote_count;
           }
 
-          // Call the callback only for real vote increases after baseline is set
-          if (onVoteUpdate && newData.vote_count > previousVoteCount) {
-            onVoteUpdate(newData.id, newData.vote_count, previousVoteCount);
-          }
-
-          previousVotesRef.current[newData.id] = newData.vote_count;
-          
-          // Invalidate queries to trigger refetch with new data
+          // Keep both org/detail and public slug pages in sync
           queryClient.invalidateQueries({ queryKey: ['contestants', contestId] });
+          queryClient.invalidateQueries({ queryKey: ['public-contestants', contestId] });
         }
       )
       .on(
@@ -54,6 +53,7 @@ export const useRealtimeContestants = (contestId: string, onVoteUpdate?: VoteUpd
         (payload) => {
           console.log('New contestant added:', payload);
           queryClient.invalidateQueries({ queryKey: ['contestants', contestId] });
+          queryClient.invalidateQueries({ queryKey: ['public-contestants', contestId] });
         }
       )
       .subscribe();
@@ -94,6 +94,7 @@ export const useRealtimeContest = (contestId: string) => {
         (payload) => {
           console.log('Contest update received:', payload);
           queryClient.invalidateQueries({ queryKey: ['contest', contestId] });
+          queryClient.invalidateQueries({ queryKey: ['public-contest'] });
         }
       )
       .subscribe();
