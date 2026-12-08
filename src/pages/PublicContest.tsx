@@ -365,14 +365,16 @@ const PublicContest = () => {
             </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
-          <div className="absolute bottom-4 left-4 right-4 container mx-auto px-4">
-            <Badge 
-              className="mb-2"
-              style={{ backgroundColor: secondaryColor }}
-            >
-              {contest.category}
-            </Badge>
-            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-foreground">{contest.title}</h1>
+          <div className="absolute inset-x-0 bottom-6 md:bottom-14">
+            <div className="container mx-auto px-5 sm:px-6 md:px-8">
+              <Badge 
+                className="mb-2"
+                style={{ backgroundColor: secondaryColor }}
+              >
+                {contest.category}
+              </Badge>
+              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-foreground">{contest.title}</h1>
+            </div>
           </div>
           {isEnded && (
             <div className="absolute top-4 right-4">
