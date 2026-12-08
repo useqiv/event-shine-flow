@@ -1,15 +1,12 @@
 import React, { useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import OrganizationLayout from '@/components/layout/OrganizationLayout';
+import { useParams } from 'react-router-dom';
 import { RealtimeLeaderboard } from '@/components/live/RealtimeLeaderboard';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { useContest, useContestants } from '@/hooks/useContests';
 import { useRealtimeContest, useRealtimeContestants } from '@/hooks/useRealtimeContestants';
 import { normalizeVoteDisplayMode } from '@/lib/voteDisplay';
-import { ArrowLeft, Radio, Users, Vote } from 'lucide-react';
+import { Radio, Trophy } from 'lucide-react';
 
 const ContestLiveVoting = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,107 +21,75 @@ const ContestLiveVoting = () => {
     [contestants],
   );
 
-  const totalVotes = useMemo(
-    () => rankedContestants.reduce((sum: number, c: any) => sum + (c.vote_count || 0), 0),
-    [rankedContestants],
-  );
-
   const primaryColor = (contest as any)?.brand_primary_color || '#7c3aed';
   const secondaryColor = (contest as any)?.brand_secondary_color || '#f97316';
+  const logoUrl = (contest as any)?.brand_logo_url as string | undefined;
   const voteDisplayMode = normalizeVoteDisplayMode((contest as any)?.vote_display_mode);
 
   if (contestLoading || contestantsLoading) {
     return (
-      <OrganizationLayout>
-        <div className="space-y-6">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-72 w-full" />
+      <div className="min-h-screen bg-background p-4 sm:p-6">
+        <div className="mx-auto w-full max-w-3xl space-y-6">
+          <Skeleton className="h-16 w-48" />
+          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-[60vh] w-full" />
         </div>
-      </OrganizationLayout>
+      </div>
     );
   }
 
   if (!contest) {
     return (
-      <OrganizationLayout>
-        <div className="text-center py-16">
+      <div className="min-h-screen bg-background flex items-center justify-center p-8 text-center">
+        <div>
+          <Trophy className="h-12 w-12 mx-auto mb-3 text-muted-foreground opacity-50" />
           <p className="text-muted-foreground">Contest not found</p>
-          <Link to="/org/contests">
-            <Button variant="link">Back to Contests</Button>
-          </Link>
         </div>
-      </OrganizationLayout>
+      </div>
     );
   }
 
   return (
-    <OrganizationLayout>
-      <div className="mx-auto w-full max-w-3xl space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3 min-w-0">
-            <Link to={`/org/contests/${id}`}>
-              <Button variant="ghost" size="icon" className="shrink-0">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-bold truncate">{contest.title}</h1>
-                <Badge className="bg-red-500 text-white animate-pulse">
-                  <Radio className="h-3 w-3 mr-1" />
-                  Live Voting
-                </Badge>
+    <div className="min-h-screen bg-background">
+      <div
+        className="px-4 py-5 sm:px-6 text-white"
+        style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
+      >
+        <div className="mx-auto w-full max-w-3xl flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={`${contest.title} logo`}
+                className="h-12 sm:h-14 w-auto max-w-[140px] object-contain rounded-md bg-white/15 p-1.5"
+              />
+            ) : (
+              <div className="h-12 w-12 rounded-md bg-white/20 flex items-center justify-center shrink-0">
+                <Trophy className="h-6 w-6" />
               </div>
-              <p className="text-sm text-muted-foreground">
-                Real-time leaderboard — watch ranks switch as votes arrive
-              </p>
+            )}
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-2xl font-bold truncate">{contest.title}</h1>
+              <p className="text-sm text-white/85">Live Voting Leaderboard</p>
             </div>
           </div>
+          <Badge className="bg-red-500 text-white animate-pulse shrink-0 border-0">
+            <Radio className="h-3 w-3 mr-1" />
+            LIVE
+          </Badge>
         </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Card>
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Votes</p>
-                  <p className="text-2xl font-bold tabular-nums">{totalVotes.toLocaleString()}</p>
-                </div>
-                <Vote className="h-7 w-7 text-muted-foreground" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm text-muted-foreground">Contestants</p>
-                  <p className="text-2xl font-bold tabular-nums">{rankedContestants.length}</p>
-                </div>
-                <Users className="h-7 w-7 text-muted-foreground" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Live Standings</CardTitle>
-            <CardDescription>
-              Rankings reshuffle instantly when vote counts change
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <RealtimeLeaderboard
-              contestants={rankedContestants}
-              voteDisplayMode={voteDisplayMode}
-              primaryColor={primaryColor}
-              secondaryColor={secondaryColor}
-            />
-          </CardContent>
-        </Card>
       </div>
-    </OrganizationLayout>
+
+      <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
+        <RealtimeLeaderboard
+          contestants={rankedContestants}
+          voteDisplayMode={voteDisplayMode}
+          primaryColor={primaryColor}
+          secondaryColor={secondaryColor}
+          showLiveBadge={false}
+        />
+      </div>
+    </div>
   );
 };
 

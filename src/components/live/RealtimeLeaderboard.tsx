@@ -25,6 +25,7 @@ interface RealtimeLeaderboardProps {
   voteDisplayMode?: VoteDisplayMode;
   primaryColor?: string;
   secondaryColor?: string;
+  showLiveBadge?: boolean;
   className?: string;
 }
 
@@ -35,6 +36,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
   voteDisplayMode: voteDisplayModeProp,
   primaryColor = '#7c3aed',
   secondaryColor = '#f97316',
+  showLiveBadge = true,
   className,
 }) => {
   const voteDisplayMode = normalizeVoteDisplayMode(voteDisplayModeProp);
@@ -169,15 +171,21 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
 
   return (
     <div className={cn('space-y-4', className)}>
-      <div className="flex items-center justify-between gap-3">
-        <Badge className="bg-red-500 text-white animate-pulse">
-          <Radio className="h-3 w-3 mr-1" />
-          LIVE
-        </Badge>
+      {showLiveBadge ? (
+        <div className="flex items-center justify-between gap-3">
+          <Badge className="bg-red-500 text-white animate-pulse">
+            <Radio className="h-3 w-3 mr-1" />
+            LIVE
+          </Badge>
+          <p className="text-xs text-muted-foreground">
+            Positions update as votes come in
+          </p>
+        </div>
+      ) : (
         <p className="text-xs text-muted-foreground">
           Positions update as votes come in
         </p>
-      </div>
+      )}
 
       <div className="space-y-2">
         {ranked.length === 0 ? (

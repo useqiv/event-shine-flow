@@ -737,13 +737,23 @@ const ContestManagement = () => {
             </div>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Link to={`/org/contests/${id}/live`}>
-              <Button variant="outline" size="sm" className="border-red-500/40 text-red-600 hover:bg-red-50 hover:text-red-700">
-                <Radio className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">Live Voting (Real-time)</span>
-                <span className="sm:hidden">Live</span>
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-red-500/40 text-red-600 hover:bg-red-50 hover:text-red-700"
+              onClick={() => {
+                const liveUrl = `${window.location.origin}/org/contests/${id}/live`;
+                window.open(
+                  liveUrl,
+                  `live-voting-${id}`,
+                  'noopener,noreferrer,width=920,height=900,menubar=no,toolbar=no,location=no,status=no',
+                );
+              }}
+            >
+              <Radio className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Live Voting (Real-time)</span>
+              <span className="sm:hidden">Live</span>
+            </Button>
             <Link to={`/org/contests/${id}/analytics`}>
               <Button variant="outline" size="sm">
                 <BarChart3 className="h-4 w-4 sm:mr-2" />
