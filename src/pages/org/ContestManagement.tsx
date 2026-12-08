@@ -64,7 +64,7 @@ import {
   sortableKeyboardCoordinates, 
   verticalListSortingStrategy 
 } from '@dnd-kit/sortable';
-import { Trophy, Users, Vote, PlusCircle, BarChart3, Download, ArrowLeft, Edit, Copy, Link as LinkIcon, Save, FileSpreadsheet, Share2, Pencil, Camera, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, Filter, TrendingUp, Award, PieChart, Info, DollarSign, Megaphone, Video } from 'lucide-react';
+import { Trophy, Users, Vote, PlusCircle, BarChart3, Download, ArrowLeft, Edit, Copy, Link as LinkIcon, Save, FileSpreadsheet, Share2, Pencil, Camera, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, Filter, TrendingUp, Award, PieChart, Info, DollarSign, Megaphone, Video, Radio } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { format } from 'date-fns';
@@ -737,6 +737,13 @@ const ContestManagement = () => {
             </div>
           </div>
           <div className="flex gap-2 flex-wrap">
+            <Link to={`/org/contests/${id}/live`}>
+              <Button variant="outline" size="sm" className="border-red-500/40 text-red-600 hover:bg-red-50 hover:text-red-700">
+                <Radio className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Live Voting (Real-time)</span>
+                <span className="sm:hidden">Live</span>
+              </Button>
+            </Link>
             <Link to={`/org/contests/${id}/analytics`}>
               <Button variant="outline" size="sm">
                 <BarChart3 className="h-4 w-4 sm:mr-2" />

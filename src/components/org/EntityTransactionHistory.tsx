@@ -121,6 +121,8 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
                 created_at,
                 contestant_id,
                 user_id,
+                guest_name,
+                guest_email,
                 transaction_id
               `)
               .eq('contest_id', entityId)
@@ -345,8 +347,8 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
         const rowCurrency = getPaidTransactionCurrency(t.paid_currency, currency);
         return {
           id: t.id,
-          user_name: t.user?.full_name || 'Anonymous',
-          user_email: t.user?.email || '',
+          user_name: t.user?.full_name || t.guest_name || 'Guest',
+          user_email: t.user?.email || t.guest_email || '',
           amount: displayAmount,
           currency: rowCurrency,
           base_amount: Number(t.base_amount ?? 0),

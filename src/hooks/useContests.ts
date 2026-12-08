@@ -311,7 +311,21 @@ export const useVote = () => {
         }
       }
 
-      // Create vote record
+      // Create vote record — store guest/display name so org transaction history can show it
+      let voterGuestName: string | null = null;
+      let voterGuestEmail: string | null = normalizedGuestEmail || null;
+
+      if (user?.id) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('full_name, email')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        voterGuestName = profile?.full_name?.trim() || null;
+        voterGuestEmail = profile?.email || user.email || voterGuestEmail;
+      }
+
       const voteRecord = {
         user_id: user?.id ?? null,
         contestant_id: contestantId,
@@ -320,7 +334,8 @@ export const useVote = () => {
         amount_paid: amountPaid,
         currency: resolvedCurrency,
         payment_method: paymentMethod,
-        ...(normalizedGuestEmail ? { guest_email: normalizedGuestEmail } : {}),
+        ...(voterGuestEmail ? { guest_email: voterGuestEmail } : {}),
+        ...(voterGuestName ? { guest_name: voterGuestName } : {}),
       };
 
       const { data, error } = await supabase
@@ -346,22 +361,6 @@ export const useVote = () => {
           .single();
 
         if (contest?.organization_id) {
-          let voterName = 'Guest Voter';
-          let voterEmail = '';
-
-          if (user?.id) {
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('full_name, email')
-              .eq('id', user.id)
-              .single();
-
-            voterName = profile?.full_name || 'Anonymous';
-            voterEmail = profile?.email || user.email || '';
-          } else if (normalizedGuestEmail) {
-            voterEmail = normalizedGuestEmail;
-          }
-
           await supabase.functions.invoke('send-org-transaction-notification', {
             body: {
               type: 'vote',
@@ -371,8 +370,8 @@ export const useVote = () => {
               quantity: voteQuantity,
               contest_title: contest.title || 'Contest',
               contestant_name: contestant?.name || 'Contestant',
-              voter_name: voterName,
-              voter_email: voterEmail,
+              voter_name: voterGuestName || 'Guest Voter',
+              voter_email: voterGuestEmail || '',
             }
           });
         }

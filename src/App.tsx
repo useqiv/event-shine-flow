@@ -94,6 +94,7 @@ import OrgNotifications from "./pages/org/OrgNotifications";
 import TeamMembers from "./pages/org/TeamMembers";
 import EventCheckinDashboard from "./pages/org/EventCheckinDashboard";
 import ContestAnalytics from "./pages/org/ContestAnalytics";
+import ContestLiveVoting from "./pages/org/ContestLiveVoting";
 import ContestMarketing from "./pages/org/ContestMarketing";
 import EventMarketing from "./pages/org/EventMarketing";
 import ManageCampaigns from "./pages/org/ManageCampaigns";
@@ -332,6 +333,7 @@ const AppRoutes = () => (
     <Route path="/org/events/:id/checkin" element={<ProtectedRoute><EventCheckinDashboard /></ProtectedRoute>} />
     <Route path="/org/events/:id/marketing" element={<ProtectedRoute><EventMarketing /></ProtectedRoute>} />
     <Route path="/org/contests/:id/analytics" element={<ProtectedRoute><ContestAnalytics /></ProtectedRoute>} />
+    <Route path="/org/contests/:id/live" element={<ProtectedRoute><ContestLiveVoting /></ProtectedRoute>} />
     <Route path="/org/contests/:id/marketing" element={<ProtectedRoute><ContestMarketing /></ProtectedRoute>} />
     <Route path="/org/campaigns" element={<ProtectedRoute><ManageCampaigns /></ProtectedRoute>} />
     <Route path="/org/campaigns/:id/analytics" element={<ProtectedRoute><CampaignAnalytics /></ProtectedRoute>} />
