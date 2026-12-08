@@ -16,7 +16,6 @@ import { LiveVotingWidget } from '@/components/live/LiveVotingWidget';
 import PaymentModal from '@/components/PaymentModal';
 import CurrencyDisplay from '@/components/ui/currency-display';
 import CurrencySelector, { currencies, useConversionDisplay, formatCurrency, getCurrencySymbol } from '@/components/ui/currency-selector';
-import LiveRatesIndicator from '@/components/ui/live-rates-indicator';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Trophy, User, Vote, ExternalLink, ArrowRightLeft } from 'lucide-react';
@@ -33,7 +32,7 @@ const PublicContest = () => {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { convert, isLive, rates, lastUpdated } = useConversionDisplay();
+  const { convert, rates } = useConversionDisplay();
   const vote = useVote();
   
   // Voting state
@@ -642,13 +641,10 @@ const PublicContest = () => {
 
                 {!isFreeVoting && (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-sm font-medium flex items-center gap-2">
-                        <ArrowRightLeft className="h-4 w-4" />
-                        Pay in different currency
-                      </label>
-                      <LiveRatesIndicator isLive={isLive} lastUpdated={lastUpdated} />
-                    </div>
+                    <label className="text-sm font-medium flex items-center gap-2">
+                      <ArrowRightLeft className="h-4 w-4" />
+                      Pay in different currency
+                    </label>
                     <CurrencySelector
                       value={effectivePaymentCurrency}
                       onValueChange={(value) => setPaymentCurrency(value)}

@@ -17,7 +17,6 @@ import CurrencySelector, {
   getFlutterwaveInternationalMinMessage,
 } from '@/components/ui/currency-selector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import LiveRatesIndicator from '@/components/ui/live-rates-indicator';
 import { Loader2, CreditCard, Wallet, Tag, X, ArrowRightLeft, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCryptoSettings } from '@/hooks/useCryptoSettings';
@@ -54,7 +53,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
 }) => {
   const { user } = useAuth();
   const { data: profile } = useProfile();
-  const { convert, isLive, rates, lastUpdated } = useConversionDisplay();
+  const { convert, rates } = useConversionDisplay();
   const { calculateFees } = usePaymentFees();
   const { data: cryptoSettings } = useCryptoSettings();
   const [paymentMethod, setPaymentMethod] = useState<'flutterwave' | 'crypto'>('flutterwave');
@@ -277,13 +276,10 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 space-y-3">
           {/* Currency Selection */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-sm font-medium flex items-center gap-2">
-                <ArrowRightLeft className="h-4 w-4 shrink-0" />
-                Pay in different currency
-              </label>
-              <LiveRatesIndicator isLive={isLive} lastUpdated={lastUpdated} />
-            </div>
+            <label className="text-sm font-medium flex items-center gap-2">
+              <ArrowRightLeft className="h-4 w-4 shrink-0" />
+              Pay in different currency
+            </label>
             <CurrencySelector
               value={effectiveCurrency}
               onValueChange={(value) => setSelectedCurrency(value)}

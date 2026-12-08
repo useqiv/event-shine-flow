@@ -25,7 +25,6 @@ import { FavoriteButton } from '@/components/dashboard/FavoriteButton';
 import { FollowButton } from '@/components/FollowButton';
 import { formatCurrency } from '@/components/ui/currency-selector';
 import CurrencyDisplay from '@/components/ui/currency-display';
-import LiveRatesIndicator from '@/components/ui/live-rates-indicator';
 import { 
   Trophy, 
   Calendar, 
