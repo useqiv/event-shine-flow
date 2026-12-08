@@ -742,11 +742,13 @@ const ContestManagement = () => {
               size="sm"
               className="border-red-500/40 text-red-600 hover:bg-red-50 hover:text-red-700"
               onClick={() => {
-                const liveUrl = `${window.location.origin}/org/contests/${id}/live`;
+                // Open as a presentation popup (no opener chain for security),
+                // then the live page prompts fullscreen so the address bar is hidden.
+                const liveUrl = `${window.location.origin}/org/contests/${id}/live?present=1`;
                 window.open(
                   liveUrl,
                   `live-voting-${id}`,
-                  'noopener,noreferrer,width=1400,height=900,menubar=no,toolbar=no,location=no,status=no',
+                  'popup=yes,width=1400,height=900,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes',
                 );
               }}
             >
