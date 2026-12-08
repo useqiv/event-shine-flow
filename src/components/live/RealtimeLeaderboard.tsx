@@ -47,7 +47,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
   const previousVotesRef = useRef<Record<string, number>>({});
   const previousRanksRef = useRef<Record<string, number>>({});
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const previousTopsRef = useRef<Map<string, number>>(new Map());
+  const previousRectsRef = useRef<Map<string, { top: number; left: number }>>(new Map());
   const animationTimersRef = useRef<number[]>([]);
 
   const ranked = useMemo(
@@ -140,33 +140,34 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
     };
   }, [rankingSignature, ranked]);
 
-  // FLIP animation when rows re-order
+  // FLIP animation when cards re-order across the grid
   useLayoutEffect(() => {
-    const nextTops = new Map<string, number>();
+    const nextRects = new Map<string, { top: number; left: number }>();
 
     ranked.forEach((contestant) => {
       const el = rowRefs.current.get(contestant.id);
       if (!el) return;
 
-      const nextTop = el.getBoundingClientRect().top;
-      nextTops.set(contestant.id, nextTop);
+      const rect = el.getBoundingClientRect();
+      nextRects.set(contestant.id, { top: rect.top, left: rect.left });
 
-      const prevTop = previousTopsRef.current.get(contestant.id);
-      if (prevTop === undefined) return;
+      const prev = previousRectsRef.current.get(contestant.id);
+      if (!prev) return;
 
-      const deltaY = prevTop - nextTop;
-      if (Math.abs(deltaY) < 1) return;
+      const deltaX = prev.left - rect.left;
+      const deltaY = prev.top - rect.top;
+      if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) return;
 
       el.style.transition = 'none';
-      el.style.transform = `translateY(${deltaY}px)`;
+      el.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
 
       // Force reflow, then animate back
       void el.offsetHeight;
       el.style.transition = 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)';
-      el.style.transform = 'translateY(0)';
+      el.style.transform = 'translate(0, 0)';
     });
 
-    previousTopsRef.current = nextTops;
+    previousRectsRef.current = nextRects;
   }, [rankingSignature, ranked]);
 
   return (
@@ -187,13 +188,13 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
         </p>
       )}
 
-      <div className="space-y-2">
-        {ranked.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
-            No contestants yet
-          </div>
-        ) : (
-          ranked.map((contestant, index) => {
+      {ranked.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+          No contestants yet
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {ranked.map((contestant, index) => {
             const delta = rankDeltas[contestant.id] || 'same';
             const isAnimating = animatingVotes[contestant.id];
             const isLeader = index === 0;
@@ -206,7 +207,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   else rowRefs.current.delete(contestant.id);
                 }}
                 className={cn(
-                  'flex items-center gap-3 sm:gap-4 rounded-lg border border-border/60 bg-card p-3 sm:p-3.5 will-change-transform',
+                  'relative flex flex-col items-center text-center gap-3 rounded-xl border border-border/60 bg-card p-4 will-change-transform',
                   isAnimating && 'ring-2 ring-green-500/70 bg-green-500/5',
                   delta === 'up' && 'ring-2 ring-emerald-500/40',
                   delta === 'down' && 'ring-2 ring-rose-500/30',
@@ -214,14 +215,15 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                 style={
                   isLeader
                     ? {
-                        borderLeft: `4px solid ${primaryColor}`,
+                        borderColor: `${primaryColor}66`,
                         backgroundColor: `${primaryColor}10`,
+                        boxShadow: `inset 0 0 0 1px ${primaryColor}33`,
                       }
                     : undefined
                 }
               >
                 <span
-                  className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-white text-sm"
+                  className="absolute top-3 left-3 w-7 h-7 rounded-full flex items-center justify-center font-bold text-white text-xs"
                   style={{
                     backgroundColor:
                       index === 0
@@ -236,7 +238,19 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   {index + 1}
                 </span>
 
-                <div className="h-10 w-10 rounded-full bg-muted overflow-hidden shrink-0 ring-1 ring-border/50">
+                {(delta === 'up' || delta === 'down') && (
+                  <span
+                    className={cn(
+                      'absolute top-3 right-3 inline-flex items-center gap-0.5 text-[11px] font-semibold',
+                      delta === 'up' ? 'text-emerald-600' : 'text-rose-600',
+                    )}
+                  >
+                    {delta === 'up' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+                    {delta === 'up' ? 'Up' : 'Down'}
+                  </span>
+                )}
+
+                <div className="h-16 w-16 rounded-full bg-muted overflow-hidden ring-1 ring-border/50 mt-1">
                   {contestant.photo_url ? (
                     <img
                       src={contestant.photo_url}
@@ -245,27 +259,15 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                     />
                   ) : (
                     <div className="h-full w-full flex items-center justify-center">
-                      <User className="h-5 w-5 text-muted-foreground" />
+                      <User className="h-7 w-7 text-muted-foreground" />
                     </div>
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium truncate">{contestant.name}</p>
-                    {delta === 'up' && (
-                      <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-600">
-                        <ArrowUp className="h-3 w-3" />
-                        Up
-                      </span>
-                    )}
-                    {delta === 'down' && (
-                      <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600">
-                        <ArrowDown className="h-3 w-3" />
-                        Down
-                      </span>
-                    )}
-                  </div>
+                <div className="min-w-0 w-full space-y-1">
+                  <p className="font-semibold truncate px-1" title={contestant.name}>
+                    {contestant.name}
+                  </p>
                   {isAnimating && (
                     <p className="text-[11px] text-green-600 font-medium">Vote surge</p>
                   )}
@@ -273,7 +275,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
 
                 <div
                   className={cn(
-                    'shrink-0 transition-transform duration-300',
+                    'transition-transform duration-300',
                     isAnimating && 'scale-105',
                   )}
                 >
@@ -287,9 +289,9 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                 </div>
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
 
       {recentSurges.length > 0 && (
         <div className="rounded-lg border border-border/70 bg-secondary/20 p-3 space-y-2">

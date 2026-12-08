@@ -746,7 +746,7 @@ const ContestManagement = () => {
                 window.open(
                   liveUrl,
                   `live-voting-${id}`,
-                  'noopener,noreferrer,width=920,height=900,menubar=no,toolbar=no,location=no,status=no',
+                  'noopener,noreferrer,width=1100,height=900,menubar=no,toolbar=no,location=no,status=no',
                 );
               }}
             >

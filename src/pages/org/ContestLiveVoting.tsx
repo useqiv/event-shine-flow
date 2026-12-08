@@ -55,7 +55,7 @@ const ContestLiveVoting = () => {
         className="px-4 py-5 sm:px-6 text-white"
         style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
       >
-        <div className="mx-auto w-full max-w-3xl flex items-center justify-between gap-4">
+        <div className="mx-auto w-full max-w-5xl flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             {logoUrl ? (
               <img
@@ -80,7 +80,7 @@ const ContestLiveVoting = () => {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
         <RealtimeLeaderboard
           contestants={rankedContestants}
           voteDisplayMode={voteDisplayMode}
