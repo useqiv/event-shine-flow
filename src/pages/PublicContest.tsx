@@ -344,7 +344,7 @@ const PublicContest = () => {
         </header>
 
         {/* Contest Banner — full width on desktop and mobile */}
-        <div className="relative h-80 md:h-[720px] w-full bg-secondary overflow-hidden">
+        <div className="relative w-full aspect-[3/2] md:aspect-[8/3] bg-secondary overflow-hidden">
           {contest.image_url || contest.mobile_image_url ? (
             <picture>
               {contest.mobile_image_url && (
@@ -353,7 +353,7 @@ const PublicContest = () => {
               <img
                 src={contest.image_url || contest.mobile_image_url || ''}
                 alt={contest.title}
-                className="h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover object-center"
               />
             </picture>
           ) : (
