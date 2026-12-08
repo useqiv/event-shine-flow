@@ -12,7 +12,7 @@ import { CountdownTimer } from '@/components/ui/countdown-timer';
 import { ShareButtons } from '@/components/ui/share-buttons';
 import { FollowButton } from '@/components/FollowButton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { RealtimeLeaderboard } from '@/components/live/RealtimeLeaderboard';
+import { ContestLiveSwipeStrip } from '@/components/contest/ContestLiveSwipeStrip';
 import PaymentModal from '@/components/PaymentModal';
 import CurrencyDisplay from '@/components/ui/currency-display';
 import CurrencySelector, { currencies, useConversionDisplay, formatCurrency, getCurrencySymbol } from '@/components/ui/currency-selector';
@@ -433,11 +433,10 @@ const PublicContest = () => {
 
           <div className="space-y-4">
             {contest.is_live_voting && contestants && contestants.length > 0 && (
-              <RealtimeLeaderboard
+              <ContestLiveSwipeStrip
                 contestants={[...contestants].sort((a, b) => b.vote_count - a.vote_count)}
                 voteDisplayMode={voteDisplayMode}
                 primaryColor={primaryColor}
-                secondaryColor={secondaryColor}
                 showLiveBadge={!isEnded && !hasNotStarted}
               />
             )}
