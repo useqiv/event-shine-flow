@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -333,7 +334,7 @@ const AdminContests: React.FC = () => {
                       </TableCell>
                       <TableCell>{getStatusBadge(contest)}</TableCell>
                       <TableCell className="hidden md:table-cell">{contest.contestants?.[0]?.count || 0}</TableCell>
-                      <TableCell>{contest.total_votes?.toLocaleString() || 0}</TableCell>
+                      <TableCell>{getContestDisplayVotes(contest.total_votes, contest as any).toLocaleString()}</TableCell>
                       <TableCell className="hidden sm:table-cell">
                         {formatCurrency((contest.total_votes || 0) * (contest.vote_price || 0), contest.vote_currency)}
                       </TableCell>

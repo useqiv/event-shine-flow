@@ -1,4 +1,5 @@
 import React from 'react';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -96,7 +97,7 @@ const EmbedContest = () => {
           </span>
           <span className="flex items-center gap-1">
             <Vote className="h-3.5 w-3.5" />
-            {contest.total_votes.toLocaleString()} votes
+            {getContestDisplayVotes(contest.total_votes, contest as any).toLocaleString()} votes
           </span>
           {isEnded && (
             <span className="bg-white/20 px-2 py-0.5 rounded text-xs font-medium">Ended</span>

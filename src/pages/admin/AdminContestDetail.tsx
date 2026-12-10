@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import AdminLayout from '@/components/layout/AdminLayout';
@@ -390,7 +391,7 @@ const AdminContestDetail: React.FC = () => {
                 <span className="text-sm text-muted-foreground">Total Votes</span>
               </div>
               <div className="text-2xl font-bold mt-1">
-                {contest.total_votes?.toLocaleString() || 0}
+                {getContestDisplayVotes(contest.total_votes, contest as any).toLocaleString()}
               </div>
             </CardContent>
           </Card>

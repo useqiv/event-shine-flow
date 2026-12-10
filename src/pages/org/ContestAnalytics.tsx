@@ -1,4 +1,5 @@
 import React from 'react';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import OrganizationLayout from '@/components/layout/OrganizationLayout';
@@ -176,7 +177,7 @@ const ContestAnalytics = () => {
                     <Skeleton className="h-8 w-20 mt-1" />
                   ) : (
                     <p className="text-2xl font-bold text-foreground">
-                      {(revenueTotalVotes || analytics.totalVotes).toLocaleString()}
+                      {getContestDisplayVotes(revenueTotalVotes || analytics.totalVotes, contest).toLocaleString()}
                     </p>
                   )}
                 </div>

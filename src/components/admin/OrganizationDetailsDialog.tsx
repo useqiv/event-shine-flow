@@ -1,4 +1,5 @@
 import React from 'react';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import {
   Dialog,
   DialogContent,
@@ -201,7 +202,7 @@ const OrganizationDetailsDialog: React.FC<OrganizationDetailsDialogProps> = ({
                             <div className="flex items-center gap-3 text-sm text-muted-foreground">
                               <span>{contest.category}</span>
                               <span>•</span>
-                              <span>{contest.total_votes} votes</span>
+                              <span>{getContestDisplayVotes(contest.total_votes, contest as any).toLocaleString()} votes</span>
                               <span>•</span>
                               <span>{contest.vote_currency} {contest.vote_price}/vote</span>
                             </div>

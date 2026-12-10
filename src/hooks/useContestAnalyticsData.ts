@@ -22,6 +22,7 @@ export interface ContestDetails {
   id: string;
   title: string;
   total_votes: number;
+  total_votes_display_offset?: number;
   vote_price: number;
   vote_currency: string;
   start_date: string;
@@ -79,7 +80,7 @@ export const useContestAnalyticsData = (contestId: string | undefined): UseConte
         ] = await Promise.all([
           supabase
             .from('contests')
-            .select('id, title, total_votes, vote_price, vote_currency, start_date, end_date, organization_id')
+            .select('id, title, total_votes, total_votes_display_offset, vote_price, vote_currency, start_date, end_date, organization_id')
             .eq('id', contestId)
             .single(),
           supabase

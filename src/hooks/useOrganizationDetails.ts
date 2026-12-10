@@ -8,7 +8,7 @@ export const useOrganizationDetails = (organizationId: string | null) => {
       if (!organizationId) return [];
       const { data, error } = await supabase
         .from('contests')
-        .select('id, title, category, start_date, end_date, is_active, total_votes, vote_price, vote_currency')
+        .select('id, title, category, start_date, end_date, is_active, total_votes, total_votes_display_offset, vote_price, vote_currency')
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false });
       

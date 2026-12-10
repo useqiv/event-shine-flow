@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import { useParams, Link } from 'react-router-dom';
 import OrganizationLayout from '@/components/layout/OrganizationLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -795,7 +796,7 @@ const ContestManagement = () => {
                 <div>
                   <p className="text-sm text-muted-foreground">Total Votes</p>
                   <p className="text-2xl font-bold">
-                    {(revenueTotalVotes || 0).toLocaleString()}
+                    {getContestDisplayVotes(revenueTotalVotes || 0, contest as any).toLocaleString()}
                   </p>
                 </div>
                 <Vote className="h-8 w-8 text-muted-foreground" />
