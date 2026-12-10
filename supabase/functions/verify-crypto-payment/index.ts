@@ -180,7 +180,7 @@ async function fulfillPayment(
   supabase: SupabaseClient,
   transaction: { id: string; amount: number; payment_metadata: PaymentMetadata | null },
   txHash: string,
-) {
+): Promise<{ votes_skipped?: boolean; skipped_vote_quantity?: number; skipped_contestant_id?: string }> {
   const meta = (transaction.payment_metadata || {}) as PaymentMetadata;
   const type = meta.type;
   const user_id = meta.user_id;
@@ -210,7 +210,25 @@ async function fulfillPayment(
       .select("id")
       .eq("transaction_id", db_transaction_id)
       .maybeSingle();
-    if (existingVote?.id) return;
+    if (existingVote?.id) return {};
+
+    const { data: contestSettings } = await supabase
+      .from("contests")
+      .select("record_votes_after_payment")
+      .eq("id", meta.contest_id)
+      .maybeSingle();
+
+    if (contestSettings?.record_votes_after_payment === false) {
+      console.warn(
+        "Skipping crypto vote insert: record_votes_after_payment is OFF for contest",
+        meta.contest_id,
+      );
+      return {
+        votes_skipped: true,
+        skipped_vote_quantity: toPositiveInt(meta.vote_quantity, 1),
+        skipped_contestant_id: meta.contestant_id,
+      };
+    }
 
     const baseAmount = Number(meta.base_amount ?? transaction.amount);
     const voteCurrency = meta.base_currency || "USD";
@@ -243,7 +261,7 @@ async function fulfillPayment(
         reference_id: meta.contest_id,
       });
     }
-    return;
+    return {};
   }
 
   if (type === "ticket" && meta.event_id && meta.ticket_type_id) {
@@ -252,7 +270,7 @@ async function fulfillPayment(
       .select("id")
       .eq("transaction_id", db_transaction_id)
       .maybeSingle();
-    if (existingTicket?.id) return;
+    if (existingTicket?.id) return {};
 
     const baseAmount = Number(meta.base_amount ?? transaction.amount);
     const ticketCommission = calculateCommission(baseAmount, getRate("ticket_commission_percentage"));
@@ -288,7 +306,7 @@ async function fulfillPayment(
         reference_id: meta.event_id,
       });
     }
-    return;
+    return {};
   }
 
   if (type === "donation" && meta.campaign_id) {
@@ -297,7 +315,7 @@ async function fulfillPayment(
       .select("id")
       .eq("transaction_id", db_transaction_id)
       .maybeSingle();
-    if (existingDonation?.id) return;
+    if (existingDonation?.id) return {};
 
     const { data: campaign } = await supabase
       .from("campaigns")
@@ -345,7 +363,7 @@ async function fulfillPayment(
         reference_id: meta.campaign_id,
       });
     }
-    return;
+    return {};
   }
 
   if (type === "form" && meta.form_id) {
@@ -354,7 +372,7 @@ async function fulfillPayment(
       .select("id")
       .eq("payment_reference", txHash)
       .maybeSingle();
-    if (existingResponse?.id) return;
+    if (existingResponse?.id) return {};
 
     const { error } = await supabase.from("form_responses").insert({
       form_id: meta.form_id,
@@ -367,7 +385,7 @@ async function fulfillPayment(
       status: "pending",
     });
     if (error) throw error;
-    return;
+    return {};
   }
 
   throw new Error(`Unsupported or incomplete crypto payment type: ${type || "unknown"}`);
@@ -465,8 +483,13 @@ const handler = async (req: Request): Promise<Response> => {
     );
 
     if (verificationResult.verified) {
+      let fulfillResult: {
+        votes_skipped?: boolean;
+        skipped_vote_quantity?: number;
+        skipped_contestant_id?: string;
+      } = {};
       try {
-        await fulfillPayment(supabase, transaction, normalizedTxHash);
+        fulfillResult = await fulfillPayment(supabase, transaction, normalizedTxHash);
       } catch (fulfillError) {
         console.error("Crypto fulfillment failed:", fulfillError);
         await supabase
@@ -483,13 +506,25 @@ const handler = async (req: Request): Promise<Response> => {
         );
       }
 
+      const completedMeta: Record<string, unknown> = {
+        ...meta,
+        tx_hash: normalizedTxHash,
+        verified_amount: verificationResult.amount,
+      };
+      if (fulfillResult.votes_skipped) {
+        completedMeta.votes_skipped = true;
+        completedMeta.votes_skipped_reason = "record_votes_after_payment_disabled";
+        completedMeta.skipped_vote_quantity = fulfillResult.skipped_vote_quantity;
+        completedMeta.skipped_contestant_id = fulfillResult.skipped_contestant_id;
+      }
+
       const { error: updateError } = await supabase
         .from("wallet_transactions")
         .update({
           status: "completed",
           gateway_transaction_id: normalizedTxHash,
           description: `${transaction.description} | TX: ${normalizedTxHash} | Verified on Polygon`,
-          payment_metadata: { ...meta, tx_hash: normalizedTxHash, verified_amount: verificationResult.amount },
+          payment_metadata: completedMeta,
         })
         .eq("id", transaction.id);
 

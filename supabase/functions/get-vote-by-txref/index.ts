@@ -30,7 +30,7 @@ serve(async (req) => {
     const { data: walletTx, error: walletTxError } = await supabase
       .from("wallet_transactions")
       .select(
-        "id, status, amount, currency, reference_id, gateway_transaction_id, gateway_provider_reference",
+        "id, status, amount, currency, reference_id, gateway_transaction_id, gateway_provider_reference, payment_metadata",
       )
       .eq("reference_id", tx_ref)
       .maybeSingle();
@@ -75,10 +75,21 @@ serve(async (req) => {
       });
     }
 
+    const meta =
+      walletTx.payment_metadata && typeof walletTx.payment_metadata === "object"
+        ? (walletTx.payment_metadata as Record<string, unknown>)
+        : {};
+    const votesSkipped = meta.votes_skipped === true;
+
     return new Response(
       JSON.stringify({
         data: vote,
-        payment_status: vote ? "fulfilled" : walletTx.status,
+        payment_status: vote
+          ? "fulfilled"
+          : votesSkipped && walletTx.status === "completed"
+            ? "fulfilled_no_vote"
+            : walletTx.status,
+        votes_skipped: votesSkipped,
         wallet_transaction_id: walletTx.id,
         transaction_reference:
           vote?.payment_reference_id || walletTx.reference_id || tx_ref,

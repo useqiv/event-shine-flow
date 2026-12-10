@@ -107,7 +107,8 @@ export const useContestAnalyticsData = (contestId: string | undefined): UseConte
         const contestData = contestRes.data;
         if (contestData) setContest(contestData);
 
-        const votes = votesRes.data || [];
+        // Manually added (admin) votes count for contestants only, not contest totals/analytics
+        const votes = (votesRes.data || []).filter((v) => v.payment_method !== 'admin');
         const contestants = contestantsRes.data || [];
         const contestVotePrice = Number(contestData?.vote_price) || 0;
 

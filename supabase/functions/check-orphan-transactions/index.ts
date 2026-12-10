@@ -140,7 +140,7 @@ serve(async (req) => {
 
     const { data: voteAgg, error: voteAggError } = await supabase
       .from("votes")
-      .select("contest_id, contestant_id, quantity");
+      .select("contest_id, contestant_id, quantity, payment_method");
 
     if (voteAggError) {
       console.error("Error reading votes for reconciliation:", voteAggError);
@@ -156,7 +156,8 @@ serve(async (req) => {
       if (vote.contestant_id) {
         contestantTotals.set(vote.contestant_id, (contestantTotals.get(vote.contestant_id) || 0) + qty);
       }
-      if (vote.contest_id) {
+      // Manually added (admin) votes count for the contestant but not the contest total
+      if (vote.contest_id && vote.payment_method !== "admin") {
         contestTotals.set(vote.contest_id, (contestTotals.get(vote.contest_id) || 0) + qty);
       }
     }

@@ -795,7 +795,7 @@ const ContestManagement = () => {
                 <div>
                   <p className="text-sm text-muted-foreground">Total Votes</p>
                   <p className="text-2xl font-bold">
-                    {(revenueTotalVotes || contest.total_votes || 0).toLocaleString()}
+                    {(revenueTotalVotes || 0).toLocaleString()}
                   </p>
                 </div>
                 <Vote className="h-8 w-8 text-muted-foreground" />

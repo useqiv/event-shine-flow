@@ -526,7 +526,7 @@ export const useOrganizationStats = () => {
       if (contestIds.length > 0) {
         const { data: votes } = await supabase
           .from('votes')
-          .select('amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency')
+          .select('amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method')
           .in('contest_id', contestIds);
 
         const walletTxMap = await getWalletTransactionsByTransactionId(
@@ -543,6 +543,8 @@ export const useOrganizationStats = () => {
         });
         
         votes?.forEach((v: any) => {
+          // Manually added (admin) votes count for the contestant only, not org totals/revenue
+          if (v.payment_method === 'admin') return;
           const listingCurrency = contestCurrencyMap[v.contest_id] || 'NGN';
           const walletTx = v.transaction_id ? walletTxMap.get(v.transaction_id) : undefined;
           const paidCurrency = getPaidTransactionCurrency(

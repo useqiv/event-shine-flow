@@ -6,6 +6,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { 
   Table, 
   TableBody, 
@@ -28,16 +38,25 @@ import {
   Pause,
   Play,
   Pencil,
-  Percent
+  Plus,
+  Ban,
+  CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
 import EditContestDialog from '@/components/admin/EditContestDialog';
 
 const AdminContestDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [addVotesOpen, setAddVotesOpen] = useState(false);
+  const [selectedContestant, setSelectedContestant] = useState<{ id: string; name: string } | null>(null);
+  const [voteQuantity, setVoteQuantity] = useState('1');
+  const [addingVotes, setAddingVotes] = useState(false);
+  const [togglingRecordVotes, setTogglingRecordVotes] = useState(false);
 
   const { data: contest, isLoading: contestLoading } = useQuery({
     queryKey: ['admin-contest-detail', id],
@@ -124,6 +143,77 @@ const AdminContestDetail: React.FC = () => {
     }
   };
 
+  const toggleRecordVotesAfterPayment = async () => {
+    if (!contest) return;
+    setTogglingRecordVotes(true);
+    const nextValue = !(contest.record_votes_after_payment ?? true);
+
+    const { error } = await supabase
+      .from('contests')
+      .update({ record_votes_after_payment: nextValue })
+      .eq('id', contest.id);
+
+    if (error) {
+      toast.error('Failed to update vote recording setting');
+    } else {
+      toast.success(
+        nextValue
+          ? 'Votes will be recorded after payment'
+          : 'Votes will NOT be recorded after payment'
+      );
+      queryClient.invalidateQueries({ queryKey: ['admin-contest-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-all-contests'] });
+      queryClient.invalidateQueries({ queryKey: ['contests'] });
+    }
+    setTogglingRecordVotes(false);
+  };
+
+  const openAddVotes = (contestant: { id: string; name: string }) => {
+    setSelectedContestant(contestant);
+    setVoteQuantity('1');
+    setAddVotesOpen(true);
+  };
+
+  const handleAddVotes = async () => {
+    if (!contest || !selectedContestant || !user?.id) return;
+
+    const quantity = Number.parseInt(voteQuantity, 10);
+    if (!Number.isFinite(quantity) || quantity < 1) {
+      toast.error('Enter a valid vote quantity (1 or more)');
+      return;
+    }
+
+    setAddingVotes(true);
+    try {
+      const { error } = await supabase.from('votes').insert({
+        user_id: user.id,
+        contest_id: contest.id,
+        contestant_id: selectedContestant.id,
+        quantity,
+        amount_paid: 0,
+        currency: contest.vote_currency || 'NGN',
+        payment_method: 'admin',
+        guest_name: 'Admin adjustment',
+        platform_commission: 0,
+        net_amount: 0,
+      });
+
+      if (error) throw error;
+
+      toast.success(`Added ${quantity.toLocaleString()} vote(s) to ${selectedContestant.name}`);
+      setAddVotesOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['admin-contest-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-contest-contestants', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-contest-recent-votes', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-all-contests'] });
+    } catch (error) {
+      console.error('Error adding votes:', error);
+      toast.error('Failed to add votes');
+    } finally {
+      setAddingVotes(false);
+    }
+  };
+
   const formatCurrency = (amount: number, currency: string = 'NGN') => {
     return new Intl.NumberFormat('en-NG', {
       style: 'currency',
@@ -200,7 +290,7 @@ const AdminContestDetail: React.FC = () => {
               <p className="text-muted-foreground">{contest.category}</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" asChild>
               <Link to={`/contests/${contest.id}`}>
                 <Eye className="mr-2 h-4 w-4" />
@@ -210,6 +300,28 @@ const AdminContestDetail: React.FC = () => {
             <Button variant="outline" onClick={() => setEditDialogOpen(true)}>
               <Pencil className="mr-2 h-4 w-4" />
               Edit Details
+            </Button>
+            <Button
+              variant="outline"
+              onClick={toggleRecordVotesAfterPayment}
+              disabled={togglingRecordVotes}
+              title={
+                (contest.record_votes_after_payment ?? true)
+                  ? 'Payments currently add votes. Click to turn OFF auto-recording.'
+                  : 'Payments currently do NOT add votes. Click to turn ON auto-recording.'
+              }
+            >
+              {(contest.record_votes_after_payment ?? true) ? (
+                <>
+                  <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                  Record Votes: ON
+                </>
+              ) : (
+                <>
+                  <Ban className="mr-2 h-4 w-4 text-amber-600" />
+                  Record Votes: OFF
+                </>
+              )}
             </Button>
             <Button 
               variant={contest.is_active ? "destructive" : "default"}
@@ -234,6 +346,39 @@ const AdminContestDetail: React.FC = () => {
             onOpenChange={setEditDialogOpen}
             contest={contest}
           />
+
+          <Dialog open={addVotesOpen} onOpenChange={setAddVotesOpen}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add Votes</DialogTitle>
+                <DialogDescription>
+                  Manually add votes for {selectedContestant?.name || 'this contestant'}.
+                  These do not create a payment.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3 py-2">
+                <div className="space-y-2">
+                  <Label htmlFor="admin-vote-quantity">Quantity</Label>
+                  <Input
+                    id="admin-vote-quantity"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={voteQuantity}
+                    onChange={(e) => setVoteQuantity(e.target.value)}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setAddVotesOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAddVotes} disabled={addingVotes}>
+                  {addingVotes ? 'Adding...' : 'Add Votes'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Stats Cards */}
@@ -319,6 +464,12 @@ const AdminContestDetail: React.FC = () => {
                     {contest.is_featured ? "Yes" : "No"}
                   </Badge>
                 </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Record Votes After Payment</span>
+                  <Badge variant={(contest.record_votes_after_payment ?? true) ? "default" : "secondary"}>
+                    {(contest.record_votes_after_payment ?? true) ? "ON" : "OFF"}
+                  </Badge>
+                </div>
                 {contest.custom_slug && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Custom URL</span>
@@ -387,6 +538,7 @@ const AdminContestDetail: React.FC = () => {
                       <TableHead>Votes</TableHead>
                       <TableHead>Revenue</TableHead>
                       <TableHead>% of Total</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -414,9 +566,20 @@ const AdminContestDetail: React.FC = () => {
                           {formatCurrency(contestant.vote_count * (contest.vote_price || 0), contest.vote_currency)}
                         </TableCell>
                         <TableCell>
-                          {contest.total_votes > 0 
-                            ? ((contestant.vote_count / contest.total_votes) * 100).toFixed(1) 
-                            : 0}%
+                          {(() => {
+                            const sumVotes = contestants?.reduce((s: number, c: any) => s + (c.vote_count || 0), 0) || 0;
+                            return sumVotes > 0 ? ((contestant.vote_count / sumVotes) * 100).toFixed(1) : 0;
+                          })()}%
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openAddVotes({ id: contestant.id, name: contestant.name })}
+                          >
+                            <Plus className="mr-1 h-3.5 w-3.5" />
+                            Add Votes
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}

@@ -659,6 +659,7 @@ export type Database = {
           is_live_voting: boolean
           mobile_image_url: string | null
           organization_id: string | null
+          record_votes_after_payment: boolean
           start_date: string
           stream_platform: string | null
           stream_url: string | null
@@ -689,6 +690,7 @@ export type Database = {
           is_live_voting?: boolean
           mobile_image_url?: string | null
           organization_id?: string | null
+          record_votes_after_payment?: boolean
           start_date: string
           stream_platform?: string | null
           stream_url?: string | null
@@ -719,6 +721,7 @@ export type Database = {
           is_live_voting?: boolean
           mobile_image_url?: string | null
           organization_id?: string | null
+          record_votes_after_payment?: boolean
           start_date?: string
           stream_platform?: string | null
           stream_url?: string | null

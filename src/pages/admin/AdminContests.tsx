@@ -98,11 +98,13 @@ const AdminContests: React.FC = () => {
         .maybeSingle();
 
       // Fetch votes (fee-free base amount when available)
-      const { data: votes, error: votesError } = await supabase
+      const { data: allVotes, error: votesError } = await supabase
         .from('votes')
-        .select('quantity, amount_paid, transaction_id')
+        .select('quantity, amount_paid, transaction_id, payment_method')
         .eq('contest_id', contest.id);
       if (votesError) throw votesError;
+      // Manually added (admin) votes are excluded from contest totals/revenue
+      const votes = (allVotes || []).filter((v: any) => v.payment_method !== 'admin');
 
       const baseAmountMap = await getBaseAmountsByTransactionId(
         votes?.map((v: any) => v.transaction_id) || []

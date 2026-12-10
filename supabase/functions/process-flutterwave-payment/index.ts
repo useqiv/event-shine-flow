@@ -723,7 +723,7 @@ const handler = async (req: Request): Promise<Response> => {
       currency: chargeCurrency,
       payment_metadata: paymentMetadata,
       description: payload.type === "wallet" 
-        ? `Wallet funding via Flutterwave (${transactionCurrency})`
+        ? `Wallet funding via Flutterwave (${chargeCurrency})`
         : `Pending ${payload.type} payment via Flutterwave${isGuestUser ? ' (guest)' : ''}`,
     };
     

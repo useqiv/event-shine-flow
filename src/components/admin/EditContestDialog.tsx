@@ -34,6 +34,7 @@ const contestSchema = z.object({
   is_featured: z.boolean(),
   is_active: z.boolean(),
   is_live_voting: z.boolean(),
+  record_votes_after_payment: z.boolean(),
   custom_slug: z.string().max(50).optional(),
   commission_rate: z.coerce.number().min(0).max(100).optional().nullable(),
 });
@@ -53,6 +54,7 @@ interface EditContestDialogProps {
     is_featured: boolean;
     is_active: boolean;
     is_live_voting: boolean;
+    record_votes_after_payment?: boolean;
     custom_slug: string | null;
     commission_rate: number | null;
   };
@@ -77,6 +79,7 @@ const EditContestDialog: React.FC<EditContestDialogProps> = ({
       is_featured: contest.is_featured,
       is_active: contest.is_active,
       is_live_voting: contest.is_live_voting,
+      record_votes_after_payment: contest.record_votes_after_payment ?? true,
       custom_slug: contest.custom_slug || '',
       commission_rate: contest.commission_rate,
     },
@@ -93,6 +96,7 @@ const EditContestDialog: React.FC<EditContestDialogProps> = ({
         is_featured: contest.is_featured,
         is_active: contest.is_active,
         is_live_voting: contest.is_live_voting,
+        record_votes_after_payment: contest.record_votes_after_payment ?? true,
         custom_slug: contest.custom_slug || '',
         commission_rate: contest.commission_rate,
       });
@@ -113,6 +117,7 @@ const EditContestDialog: React.FC<EditContestDialogProps> = ({
           is_featured: data.is_featured,
           is_active: data.is_active,
           is_live_voting: data.is_live_voting,
+          record_votes_after_payment: data.record_votes_after_payment,
           custom_slug: data.custom_slug || null,
           commission_rate: data.commission_rate || null,
         })
@@ -299,7 +304,25 @@ const EditContestDialog: React.FC<EditContestDialogProps> = ({
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="record_votes_after_payment"
+                render={({ field }) => (
+                  <FormItem className="flex items-center gap-2">
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormLabel className="!mt-0">Record Votes After Payment</FormLabel>
+                  </FormItem>
+                )}
+              />
             </div>
+            <p className="text-xs text-muted-foreground -mt-2">
+              When off, payments still succeed but votes are not auto-added. Use Add Votes on the contest detail page to count them manually.
+            </p>
             <div className="flex justify-end gap-2 pt-4">
               <Button
                 type="button"

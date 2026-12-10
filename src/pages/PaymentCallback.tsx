@@ -52,50 +52,101 @@ const PaymentCallback = () => {
 
       if (error) {
         console.error('Error fetching vote via function:', error);
-        setVoteConfirmed(false);
-        return;
+        return { hasVote: false, paymentStatus: null as string | null };
       }
 
       const payload = data as {
         data?: unknown;
         payment_status?: string;
+        votes_skipped?: boolean;
         transaction_reference?: string;
         gateway_transaction_id?: string;
         gateway_provider_reference?: string;
       } | null;
       const hasVote = Boolean(payload?.data);
-      setVoteConfirmed(hasVote);
+      const votesSkipped = payload?.votes_skipped === true || payload?.payment_status === 'fulfilled_no_vote';
+      // Treat intentional skip as fulfilled so the user is not told to contact support
+      setVoteConfirmed(hasVote || votesSkipped);
       setPaymentRefs({
         transaction_reference: payload?.transaction_reference || transactionRef,
         gateway_transaction_id: payload?.gateway_transaction_id,
         gateway_provider_reference: payload?.gateway_provider_reference,
       });
 
-      if (!hasVote && payload?.payment_status === 'pending') {
-        setStatus('pending_fulfillment');
-      }
+      return {
+        hasVote: hasVote || votesSkipped,
+        paymentStatus: payload?.payment_status || null,
+      };
     } catch (error) {
       console.error('Error fetching vote:', error);
-      setVoteConfirmed(false);
+      return { hasVote: false, paymentStatus: null as string | null };
     }
   };
 
   useEffect(() => {
-    // Determine status from URL params
-    if (paymentStatus === 'successful' || paymentStatus === 'success' || paymentStatus === 'completed') {
-      setStatus('success');
-      // Trigger confetti
+    let cancelled = false;
+    let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const celebrate = () => {
       confetti({
         particleCount: 100,
         spread: 70,
-        origin: { y: 0.6 }
+        origin: { y: 0.6 },
       });
-      
-      if (isTicket && txRef) {
-        fetchTicketByTxRef(txRef);
+    };
+
+    const pollVoteFulfillment = async (transactionRef: string) => {
+      // Charge succeeded; keep polling until the vote row appears (IPN/GET race).
+      const maxAttempts = 15;
+      const delayMs = 2000;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        if (cancelled) return;
+        setStatus('pending_fulfillment');
+        const result = await fetchVoteByTxRef(transactionRef);
+        if (cancelled) return;
+
+        if (result.hasVote) {
+          setStatus('success');
+          celebrate();
+          return;
+        }
+
+        if (result.paymentStatus === 'failed') {
+          setVoteConfirmed(false);
+          setStatus('success'); // payment taken; show support message via voteConfirmed === false
+          return;
+        }
+
+        if (attempt < maxAttempts) {
+          await new Promise((resolve) => {
+            pollTimer = setTimeout(resolve, delayMs);
+          });
+        }
       }
+
+      if (!cancelled) {
+        setVoteConfirmed(false);
+        setStatus('success');
+      }
+    };
+
+    // Determine status from URL params
+    if (
+      paymentStatus === 'successful' ||
+      paymentStatus === 'success' ||
+      paymentStatus === 'completed' ||
+      paymentStatus === 'pending_fulfillment'
+    ) {
       if (isVote && txRef) {
-        fetchVoteByTxRef(txRef);
+        void pollVoteFulfillment(txRef);
+      } else if (isTicket && txRef) {
+        setStatus(paymentStatus === 'pending_fulfillment' ? 'pending_fulfillment' : 'success');
+        if (paymentStatus !== 'pending_fulfillment') celebrate();
+        void fetchTicketByTxRef(txRef);
+      } else {
+        setStatus('success');
+        celebrate();
       }
     } else if (paymentStatus === 'cancelled') {
       setStatus('cancelled');
@@ -110,7 +161,12 @@ const PaymentCallback = () => {
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [paymentStatus, isTicket, txRef]);
+
+    return () => {
+      cancelled = true;
+      if (pollTimer) clearTimeout(pollTimer);
+    };
+  }, [paymentStatus, isTicket, isVote, txRef]);
 
   const fetchTicketByTxRef = async (transactionRef: string) => {
     try {

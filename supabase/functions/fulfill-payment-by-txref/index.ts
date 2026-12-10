@@ -86,14 +86,31 @@ serve(async (req) => {
       );
     }
 
+    // Resolve verif-hash the same way flutterwave-webhook does (env first, then DB)
+    let webhookHash = (Deno.env.get("FLUTTERWAVE_SECRET_HASH") || "").trim();
+    if (!webhookHash) {
+      const { data: decryptedHash } = await supabase.rpc("get_decrypted_platform_setting", {
+        p_key: "flutterwave_webhook_secret",
+      });
+      if (typeof decryptedHash === "string" && decryptedHash.trim()) {
+        webhookHash = decryptedHash.trim();
+      } else {
+        const { data: hashSetting } = await supabase
+          .from("platform_settings")
+          .select("setting_value")
+          .eq("setting_key", "flutterwave_webhook_secret")
+          .maybeSingle();
+        const raw = typeof hashSetting?.setting_value === "string" ? hashSetting.setting_value.trim() : "";
+        if (raw && !raw.includes("****")) webhookHash = raw;
+      }
+    }
+
     const webhookResponse = await fetch(`${supabaseUrl}/functions/v1/flutterwave-webhook`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${serviceRoleKey}`,
-        ...(Deno.env.get("FLUTTERWAVE_SECRET_HASH")
-          ? { "verif-hash": Deno.env.get("FLUTTERWAVE_SECRET_HASH")! }
-          : {}),
+        ...(webhookHash ? { "verif-hash": webhookHash } : {}),
       },
       body: JSON.stringify({
         event: "charge.completed",

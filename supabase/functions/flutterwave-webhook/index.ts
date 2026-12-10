@@ -90,6 +90,8 @@ const handler = async (req: Request): Promise<Response> => {
     // Flutterwave returns either "successful" or "completed" depending on context
     const isSuccessful = status === "successful" || status === "completed";
     
+    let fulfillmentOk = false;
+
     if (isSuccessful && (transaction_id || tx_ref)) {
       try {
         // Prefer DB setting (platform_settings) to avoid env mismatches
@@ -139,6 +141,37 @@ const handler = async (req: Request): Promise<Response> => {
           console.log("Processing verified payment...");
           await processSuccessfulPayment(verifyData.data);
           console.log("Payment processing completed");
+
+          // Confirm vote/ticket row exists so callback UI can distinguish charge vs fulfillment
+          if (tx_ref) {
+            const { data: walletTx } = await supabase
+              .from("wallet_transactions")
+              .select("id, status")
+              .eq("reference_id", tx_ref)
+              .maybeSingle();
+
+            if (walletTx?.id) {
+              if (tx_ref.startsWith("vote_")) {
+                const { data: vote } = await supabase
+                  .from("votes")
+                  .select("id")
+                  .eq("transaction_id", walletTx.id)
+                  .maybeSingle();
+                fulfillmentOk = !!vote?.id;
+              } else if (tx_ref.startsWith("ticket_")) {
+                const { data: ticket } = await supabase
+                  .from("tickets")
+                  .select("id")
+                  .eq("transaction_id", walletTx.id)
+                  .maybeSingle();
+                fulfillmentOk = !!ticket?.id;
+              } else {
+                fulfillmentOk = walletTx.status === "completed";
+              }
+            }
+          } else {
+            fulfillmentOk = true;
+          }
         } else {
           console.log("Payment verification failed:", verifyData.status, verifyData.data?.status);
         }
@@ -172,9 +205,15 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
-    // Redirect to app with payment status
+    // Redirect to app with payment status.
+    // If Flutterwave charged but we could not record the vote/ticket yet, mark pending_fulfillment
+    // so the callback polls instead of showing a false "votes recorded" success.
     const finalRedirect = new URL(redirectUrl);
-    finalRedirect.searchParams.set("payment_status", status || "unknown");
+    const redirectStatus =
+      isSuccessful && !fulfillmentOk && (tx_ref?.startsWith("vote_") || tx_ref?.startsWith("ticket_"))
+        ? "pending_fulfillment"
+        : (status || "unknown");
+    finalRedirect.searchParams.set("payment_status", redirectStatus);
     finalRedirect.searchParams.set("tx_ref", tx_ref || "");
 
     return new Response(null, {
@@ -188,27 +227,27 @@ const handler = async (req: Request): Promise<Response> => {
 
   // Handle webhook POST from Flutterwave (IPN)
   try {
-    // CRITICAL: Verify webhook signature - this is MANDATORY to prevent forged payments
-    const flutterwaveSecretHash = Deno.env.get("FLUTTERWAVE_SECRET_HASH");
+    // CRITICAL: Verify webhook signature - this is MANDATORY to prevent forged payments.
+    // Prefer env, then Admin UI setting (platform_settings.flutterwave_webhook_secret).
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseForAuth = createClient(supabaseUrl, supabaseKey);
+    const flutterwaveSecretHash = await resolveFlutterwaveWebhookHash(supabaseForAuth);
     const signature = req.headers.get("verif-hash");
-    
-    // Signature verification is mandatory - reject if not configured
+
     if (!flutterwaveSecretHash) {
-      console.error("CRITICAL: FLUTTERWAVE_SECRET_HASH not configured - webhook verification disabled");
-      // In production, we should reject unsigned webhooks
-      // Check if this appears to be a production environment
+      console.error("CRITICAL: Flutterwave webhook secret not configured (env or platform_settings)");
       const isProduction = !Deno.env.get("SUPABASE_URL")?.includes("localhost");
       if (isProduction) {
-        console.error("Rejecting webhook in production without signature verification");
-        return new Response(JSON.stringify({ 
-          error: "Webhook signature verification not configured. Please set FLUTTERWAVE_SECRET_HASH." 
+        return new Response(JSON.stringify({
+          error: "Webhook signature verification not configured. Set FLUTTERWAVE_SECRET_HASH or flutterwave_webhook_secret in Admin Settings.",
         }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
     }
-    
+
     if (flutterwaveSecretHash && signature) {
       if (signature !== flutterwaveSecretHash) {
         console.error("Invalid webhook signature - possible forgery attempt");
@@ -219,7 +258,6 @@ const handler = async (req: Request): Promise<Response> => {
       }
       console.log("Webhook signature verified successfully");
     } else if (flutterwaveSecretHash && !signature) {
-      // Secret is configured but no signature provided - reject
       console.error("Webhook missing signature header");
       return new Response(JSON.stringify({ error: "Missing signature" }), {
         status: 401,
@@ -249,6 +287,35 @@ const handler = async (req: Request): Promise<Response> => {
     });
   }
 };
+
+/** Resolve Flutterwave verif-hash from env or Admin platform_settings. */
+async function resolveFlutterwaveWebhookHash(supabase: any): Promise<string> {
+  const fromEnv = (Deno.env.get("FLUTTERWAVE_SECRET_HASH") || "").trim();
+  if (fromEnv) return fromEnv;
+
+  try {
+    const { data: decrypted, error: decryptError } = await supabase.rpc(
+      "get_decrypted_platform_setting",
+      { p_key: "flutterwave_webhook_secret" },
+    );
+    if (!decryptError && typeof decrypted === "string" && decrypted.trim()) {
+      return decrypted.trim();
+    }
+
+    const { data: setting } = await supabase
+      .from("platform_settings")
+      .select("setting_value")
+      .eq("setting_key", "flutterwave_webhook_secret")
+      .maybeSingle();
+
+    const raw = typeof setting?.setting_value === "string" ? setting.setting_value.trim() : "";
+    if (raw && !raw.includes("****")) return raw;
+  } catch (error: any) {
+    console.error("Failed to load flutterwave_webhook_secret from DB:", error?.message || error);
+  }
+
+  return "";
+}
 
 async function recordInfluencerConversion(supabase: any, influencerLinkId: string, amount: number) {
   try {
@@ -736,7 +803,10 @@ async function processSuccessfulPayment(paymentData: any) {
     throw lastError instanceof Error ? lastError : new Error(`${label} failed after ${maxAttempts} attempts`);
   };
 
-  const updateWalletTxStatus = async (status: "pending" | "completed" | "failed") => {
+  const updateWalletTxStatus = async (
+    status: "pending" | "completed" | "failed",
+    metadataPatch?: Record<string, unknown>,
+  ) => {
     if (!walletTx?.id) {
       console.log("No wallet_transactions row found for tx_ref:", paymentData.tx_ref);
       return;
@@ -754,6 +824,14 @@ async function processSuccessfulPayment(paymentData: any) {
           : null;
       if (gateway_transaction_id) updatePayload.gateway_transaction_id = gateway_transaction_id;
       if (gateway_provider_reference) updatePayload.gateway_provider_reference = gateway_provider_reference;
+    }
+
+    if (metadataPatch && Object.keys(metadataPatch).length > 0) {
+      const existingMeta =
+        walletTx.payment_metadata && typeof walletTx.payment_metadata === "object"
+          ? (walletTx.payment_metadata as Record<string, unknown>)
+          : {};
+      updatePayload.payment_metadata = { ...existingMeta, ...metadataPatch };
     }
 
     const { error: updateError } = await supabase
@@ -803,29 +881,22 @@ async function processSuccessfulPayment(paymentData: any) {
     // Get contest and contestant details
     const { data: contest } = await supabase
       .from("contests")
-      .select("title, organization_id, start_date, end_date, is_active")
+      .select("title, organization_id, start_date, end_date, is_active, record_votes_after_payment")
       .eq("id", contest_id)
       .single();
 
+    // Voting window is enforced at checkout init. After Flutterwave has already
+    // charged the customer we MUST credit the vote — rejecting here creates paid orphans.
     if (contest) {
       const nowTs = new Date();
       const startTs = contest.start_date ? new Date(contest.start_date) : null;
       const endTs = contest.end_date ? new Date(contest.end_date) : null;
-
       if (startTs && nowTs < startTs) {
-        console.error("Vote rejected: contest has not started yet", contest_id);
-        await updateWalletTxStatus("failed");
-        return;
-      }
-      if (endTs && nowTs > endTs) {
-        console.error("Vote rejected: contest has ended", contest_id);
-        await updateWalletTxStatus("failed");
-        return;
-      }
-      if (contest.is_active === false && startTs && nowTs >= startTs) {
-        console.error("Vote rejected: contest voting is closed", contest_id);
-        await updateWalletTxStatus("failed");
-        return;
+        console.warn("Fulfilling paid vote outside window (contest not started yet):", contest_id);
+      } else if (endTs && nowTs > endTs) {
+        console.warn("Fulfilling paid vote outside window (contest ended):", contest_id);
+      } else if (contest.is_active === false && startTs && nowTs >= startTs) {
+        console.warn("Fulfilling paid vote outside window (voting closed):", contest_id);
       }
     }
 
@@ -852,6 +923,59 @@ async function processSuccessfulPayment(paymentData: any) {
         await updateWalletTxStatus("completed");
         return;
       }
+    }
+
+    // Admin can disable auto vote recording while still accepting payment
+    if (contest?.record_votes_after_payment === false) {
+      console.warn(
+        "Skipping vote insert: record_votes_after_payment is OFF for contest",
+        contest_id,
+      );
+      await updateWalletTxStatus("completed", {
+        votes_skipped: true,
+        votes_skipped_reason: "record_votes_after_payment_disabled",
+        skipped_vote_quantity: recordedVoteQuantity,
+        skipped_contestant_id: contestant_id,
+      });
+
+      // Still acknowledge payment to the payer
+      const voteMetaPurchaserNameSkip =
+        typeof meta.purchaser_name === "string" ? meta.purchaser_name.trim() : "";
+      const voteMetaPurchaserEmailSkip =
+        typeof meta.purchaser_email === "string"
+          ? meta.purchaser_email.trim().toLowerCase()
+          : "";
+      const voteGuestNameSkip = voteMetaPurchaserNameSkip || customer.name || null;
+      const voteGuestEmailSkip = voteMetaPurchaserEmailSkip || customer.email || null;
+
+      await sendReceipt({
+        type: "vote",
+        user_email: voteGuestEmailSkip || customer.email,
+        user_name: voteGuestNameSkip || customer.name || "Valued Customer",
+        amount: baseAmount,
+        currency: voteCurrency,
+        quantity: recordedVoteQuantity,
+        payment_method: `Flutterwave (${payment_method.replace(/_/g, " ")})`,
+        transaction_ref: paymentData.tx_ref,
+        contest_title: contest?.title || "Contest",
+        contestant_name: contestant?.name || "Contestant",
+      }, (!user_id || String(user_id).startsWith("guest_")) ? null : user_id, supabase);
+
+      if (contest?.organization_id) {
+        await sendOrgTransactionNotification({
+          type: "vote",
+          organization_id: contest.organization_id,
+          amount: baseAmount,
+          currency: voteCurrency,
+          quantity: recordedVoteQuantity,
+          contest_title: contest?.title || "Contest",
+          contestant_name: contestant?.name || "Contestant",
+          voter_name: voteGuestNameSkip || customer.name || "Anonymous",
+          voter_email: voteGuestEmailSkip || customer.email || "",
+        });
+      }
+
+      return;
     }
 
     // Calculate commission for vote purchase

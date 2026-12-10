@@ -259,7 +259,7 @@ export const useVote = () => {
       // Enforce contest start_date — voting is locked until contest starts
       const { data: contestWindow, error: contestWindowError } = await supabase
         .from('contests')
-        .select('start_date, end_date, is_active, title, vote_currency, is_free_voting')
+        .select('start_date, end_date, is_active, title, vote_currency, is_free_voting, record_votes_after_payment')
         .eq('id', contestId)
         .maybeSingle();
 
@@ -278,6 +278,10 @@ export const useVote = () => {
       }
       if (contestWindow.is_active === false && startTs && nowTs >= startTs) {
         throw new Error('Voting is currently closed for this contest.');
+      }
+
+      if (contestWindow.record_votes_after_payment === false) {
+        throw new Error('Automatic vote recording is currently disabled for this contest.');
       }
 
       if (paymentMethod === 'free' && !contestWindow.is_free_voting) {

@@ -17,6 +17,7 @@ type VoteRow = {
   contest_id: string;
   transaction_id: string | null;
   currency: string | null;
+  payment_method?: string | null;
 };
 
 export type ContestVoteRevenueMetrics = {
@@ -49,13 +50,14 @@ async function aggregateVoteRevenueForContests(contestIds: string[]) {
   const { data: votes, error } = await supabase
     .from('votes')
     .select(
-      'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency',
+      'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method',
     )
     .in('contest_id', contestIds);
 
   if (error) throw error;
 
-  const voteRows = (votes || []) as VoteRow[];
+  // Manually added (admin) votes count for contestants only, not contest totals/revenue
+  const voteRows = ((votes || []) as VoteRow[]).filter((v) => v.payment_method !== 'admin');
   const [convenienceFeeSettings, walletTxMap, voteOptionsRes] = await Promise.all([
     getConvenienceFeeSettings(),
     getWalletTransactionsByTransactionId(voteRows.map((v) => v.transaction_id)),
