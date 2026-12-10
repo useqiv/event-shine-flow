@@ -53,6 +53,8 @@ export const useVotesQuery = () => {
       const { data, error } = await supabase
         .from('votes_public')
         .select('id, quantity, amount_paid, currency, payment_method, created_at, user_id, guest_email, guest_name, contest_id')
+        // Manually added (admin) votes are not payments
+        .neq('payment_method', 'admin')
         .order('created_at', { ascending: false });
 
       if (error) throw error;

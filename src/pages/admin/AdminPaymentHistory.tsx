@@ -69,6 +69,8 @@ const AdminPaymentHistory = () => {
           contest_id,
           payment_reference_id
         `)
+        // Manually added (admin) votes are not payments
+        .neq('payment_method', 'admin')
         .order('created_at', { ascending: false });
       
       if (error) throw error;

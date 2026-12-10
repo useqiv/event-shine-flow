@@ -126,6 +126,8 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
                 transaction_id
               `)
               .eq('contest_id', entityId)
+              // Manually added (admin) votes are not payments; keep them out of transaction history
+              .neq('payment_method', 'admin')
               .order('created_at', { ascending: false })
               .order('id', { ascending: false });
 
