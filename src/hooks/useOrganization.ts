@@ -505,8 +505,12 @@ export const useOrganizationStats = () => {
       // Get all contests with their currency
       const { data: contests } = await supabase
         .from('contests')
-        .select('id, is_active, end_date, vote_currency, vote_price')
+        .select('id, is_active, end_date, vote_currency, vote_price, total_votes_display_offset')
         .eq('organization_id', user!.id);
+
+      // Display-only per-contest adjustment of Total Votes (real vote data is untouched).
+      const totalVotesDisplayOffset =
+        contests?.reduce((sum, c: any) => sum + (Number(c.total_votes_display_offset) || 0), 0) || 0;
       
       const contestIds = contests?.map(c => c.id) || [];
       const activeContests = contests?.filter(c => c.is_active && new Date(c.end_date) > new Date()).length || 0;
@@ -717,7 +721,7 @@ export const useOrganizationStats = () => {
         voteRevenue,
         campaignRevenue,
         ticketsSold,
-        totalVotes,
+        totalVotes: Math.max(0, totalVotes + totalVotesDisplayOffset),
         totalDonations,
         pendingPayouts,
         completedPayouts,

@@ -129,7 +129,7 @@ const ManageContests = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Vote className="h-4 w-4" />
-                        <span>{(contestData.totalVotes || contest.total_votes || 0).toLocaleString()} votes</span>
+                        <span>{Math.max(0, (contestData.totalVotes || contest.total_votes || 0) + (contest.total_votes_display_offset || 0)).toLocaleString()} votes</span>
                       </div>
                     </div>
 

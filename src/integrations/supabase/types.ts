@@ -665,6 +665,7 @@ export type Database = {
           stream_url: string | null
           title: string
           total_votes: number
+          total_votes_display_offset: number
           updated_at: string
           vote_currency: string
           vote_amount: number
@@ -696,6 +697,7 @@ export type Database = {
           stream_url?: string | null
           title: string
           total_votes?: number
+          total_votes_display_offset?: number
           updated_at?: string
           vote_currency?: string
           vote_amount?: number
@@ -727,6 +729,7 @@ export type Database = {
           stream_url?: string | null
           title?: string
           total_votes?: number
+          total_votes_display_offset?: number
           updated_at?: string
           vote_currency?: string
           vote_amount?: number

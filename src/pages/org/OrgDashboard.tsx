@@ -507,7 +507,7 @@ const OrgDashboard = () => {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate">{contest.title}</p>
                           <p className="text-xs text-muted-foreground">
-                            {contest.total_votes.toLocaleString()} votes
+                            {Math.max(0, (contest.total_votes || 0) + (contest.total_votes_display_offset || 0)).toLocaleString()} votes
                           </p>
                         </div>
                         <Badge variant={contest.is_active ? "default" : "secondary"} className="shrink-0 text-[10px] sm:text-xs">
