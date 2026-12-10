@@ -10,10 +10,13 @@ import { formatCurrency } from '@/components/ui/currency-selector';
 import {
   getBaseAmountsByTransactionId,
   getConvenienceFeeSettings,
+  getWalletTransactionsByTransactionId,
   resolveTicketBaseAmount,
-  resolveVoteBaseAmount,
+  resolveVotePaidRevenue,
   stripConvenienceFeeFromGross,
 } from '@/lib/baseAmount';
+import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import { Trophy, Calendar, TrendingUp, Crown, Heart } from 'lucide-react';
 
 interface TopPerformer {
@@ -36,13 +39,15 @@ const TopPerformersWidget = () => {
 
       const { data: contests } = await supabase
         .from('contests')
-        .select('id, title, vote_currency, vote_price')
+        .select('id, title, vote_currency, vote_price, total_votes_display_offset')
         .eq('organization_id', user!.id);
 
       const contestIds = contests?.map((c) => c.id) || [];
       const contestVotePriceMap: Record<string, number> = {};
+      const contestCurrencyMap: Record<string, string> = {};
       contests?.forEach((c) => {
         contestVotePriceMap[c.id] = Number(c.vote_price) || 0;
+        contestCurrencyMap[c.id] = (c.vote_currency || 'NGN').toUpperCase();
       });
 
       const contestRevenues: TopPerformer[] = [];
@@ -51,7 +56,7 @@ const TopPerformersWidget = () => {
           supabase
             .from('votes')
             .select(
-              'contest_id, amount_paid, net_amount, platform_commission, quantity, transaction_id'
+              'contest_id, amount_paid, net_amount, platform_commission, quantity, transaction_id, currency, payment_method'
             )
             .in('contest_id', contestIds),
           supabase
@@ -69,20 +74,34 @@ const TopPerformersWidget = () => {
         });
 
         const revenueMap: Record<string, { revenue: number; votes: number }> = {};
-        const baseAmountMap = await getBaseAmountsByTransactionId(
-          votes?.map((v) => v.transaction_id) || []
+        // Manually added (admin) votes never count toward revenue or vote totals
+        const paidVotes = (votes || []).filter((v: any) => v.payment_method !== 'admin');
+        const walletTxMap = await getWalletTransactionsByTransactionId(
+          paidVotes.map((v) => v.transaction_id)
         );
 
-        votes?.forEach((v) => {
+        paidVotes.forEach((v: any) => {
           if (!revenueMap[v.contest_id]) {
             revenueMap[v.contest_id] = { revenue: 0, votes: 0 };
           }
-          const walletBaseAmount = v.transaction_id
-            ? baseAmountMap.get(v.transaction_id)
-            : undefined;
-          const baseAmount = resolveVoteBaseAmount({
+          const listingCurrency = contestCurrencyMap[v.contest_id] || 'NGN';
+          const walletTx = v.transaction_id ? walletTxMap.get(v.transaction_id) : undefined;
+          const paidCurrency = getPaidTransactionCurrency(
+            v.currency,
+            walletTx?.currency,
+            listingCurrency,
+          );
+          revenueMap[v.contest_id].votes += v.quantity;
+          // Revenue is shown in the contest's listing currency (same as the contest board);
+          // votes paid in another currency are not mixed in.
+          if (paidCurrency.toUpperCase() !== listingCurrency) return;
+
+          const baseAmount = resolveVotePaidRevenue({
+            paidCurrency,
+            listingCurrency,
             transactionId: v.transaction_id,
-            walletBaseAmount,
+            walletAmount: walletTx?.amount,
+            walletCurrency: walletTx?.currency,
             amountPaid: v.amount_paid,
             netAmount: v.net_amount,
             platformCommission: v.platform_commission,
@@ -91,8 +110,7 @@ const TopPerformersWidget = () => {
             contestVotePrice: contestVotePriceMap[v.contest_id] ?? null,
             convenienceFeeSettings,
           });
-          revenueMap[v.contest_id].revenue += baseAmount;
-          revenueMap[v.contest_id].votes += v.quantity;
+          revenueMap[v.contest_id].revenue += Number(baseAmount || 0);
         });
 
         contests?.forEach((c) => {
@@ -104,7 +122,7 @@ const TopPerformersWidget = () => {
               type: 'contest',
               revenue: data.revenue,
               currency: c.vote_currency || 'USD',
-              itemCount: data.votes,
+              itemCount: getContestDisplayVotes(data.votes, c as any),
               itemLabel: 'votes',
             });
           }

@@ -5,9 +5,11 @@ import { subDays, format } from 'date-fns';
 import {
   getBaseAmountsByTransactionId,
   getConvenienceFeeSettings,
+  getWalletTransactionsByTransactionId,
   resolveTicketBaseAmount,
-  resolveVoteBaseAmount,
+  resolveVotePaidRevenue,
 } from '@/lib/baseAmount';
+import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
 
 interface DailyRevenue {
   date: string;
@@ -37,14 +39,15 @@ export const useRevenueTrends = (days: number = 30, currency?: string) => {
         .select('id, vote_currency, vote_price')
         .eq('organization_id', user!.id);
 
-      const filteredContests = currency
-        ? contests?.filter((c) => c.vote_currency === currency)
-        : contests;
-      const contestIds = filteredContests?.map((c) => c.id) || [];
+      // Vote revenue is bucketed by the currency the voter actually paid in (same as the
+      // contest management board), so contests of any listing currency are included here.
+      const contestIds = contests?.map((c) => c.id) || [];
 
       const contestVotePriceMap: Record<string, number> = {};
-      filteredContests?.forEach((c) => {
+      const contestCurrencyMap: Record<string, string> = {};
+      contests?.forEach((c) => {
         contestVotePriceMap[c.id] = Number(c.vote_price) || 0;
+        contestCurrencyMap[c.id] = (c.vote_currency || 'NGN').toUpperCase();
       });
 
       const ticketsByDate: Record<string, number> = {};
@@ -101,7 +104,7 @@ export const useRevenueTrends = (days: number = 30, currency?: string) => {
           supabase
             .from('votes')
             .select(
-              'amount_paid, net_amount, platform_commission, quantity, created_at, contest_id, transaction_id'
+              'amount_paid, net_amount, platform_commission, quantity, created_at, contest_id, transaction_id, currency, payment_method'
             )
             .in('contest_id', contestIds)
             .gte('created_at', startDate.toISOString()),
@@ -119,18 +122,29 @@ export const useRevenueTrends = (days: number = 30, currency?: string) => {
           );
         });
 
-        const baseAmountMap = await getBaseAmountsByTransactionId(
-          votes?.map((v) => v.transaction_id) || []
+        // Manually added (admin) votes never count toward revenue
+        const paidVotes = (votes || []).filter((v: any) => v.payment_method !== 'admin');
+        const walletTxMap = await getWalletTransactionsByTransactionId(
+          paidVotes.map((v) => v.transaction_id)
         );
 
-        votes?.forEach((vote) => {
+        paidVotes.forEach((vote: any) => {
           const dateKey = format(new Date(vote.created_at), 'yyyy-MM-dd');
-          const walletBaseAmount = vote.transaction_id
-            ? baseAmountMap.get(vote.transaction_id)
-            : undefined;
-          const baseAmount = resolveVoteBaseAmount({
+          const listingCurrency = contestCurrencyMap[vote.contest_id] || 'NGN';
+          const walletTx = vote.transaction_id ? walletTxMap.get(vote.transaction_id) : undefined;
+          const paidCurrency = getPaidTransactionCurrency(
+            vote.currency,
+            walletTx?.currency,
+            listingCurrency,
+          );
+          if (currency && paidCurrency.toUpperCase() !== currency.toUpperCase()) return;
+
+          const baseAmount = resolveVotePaidRevenue({
+            paidCurrency,
+            listingCurrency,
             transactionId: vote.transaction_id,
-            walletBaseAmount,
+            walletAmount: walletTx?.amount,
+            walletCurrency: walletTx?.currency,
             amountPaid: vote.amount_paid,
             netAmount: vote.net_amount,
             platformCommission: vote.platform_commission,
@@ -139,7 +153,7 @@ export const useRevenueTrends = (days: number = 30, currency?: string) => {
             contestVotePrice: contestVotePriceMap[vote.contest_id] ?? null,
             convenienceFeeSettings,
           });
-          votesByDate[dateKey] = (votesByDate[dateKey] || 0) + baseAmount;
+          votesByDate[dateKey] = (votesByDate[dateKey] || 0) + Number(baseAmount || 0);
         });
       }
 
