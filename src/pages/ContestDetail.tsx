@@ -983,7 +983,7 @@ const ContestDetail = () => {
         <Sheet open={isVoteSelectionOpen} onOpenChange={(open) => !open && closeVoteDialog()}>
           <SheetContent
             side="bottom"
-            className="inset-x-0 w-full max-w-none p-0 gap-0 rounded-t-2xl max-h-[92dvh] flex flex-col overflow-hidden"
+            className="inset-x-0 w-full max-w-none p-0 gap-0 rounded-t-2xl max-h-[92dvh] flex flex-col overflow-hidden sm:mx-auto sm:max-w-lg"
           >
             <SheetHeader className="px-4 pt-4 pb-2 pr-12 text-left shrink-0">
               <SheetTitle className="text-base leading-snug">
