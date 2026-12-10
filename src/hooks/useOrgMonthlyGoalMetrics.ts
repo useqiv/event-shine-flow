@@ -11,7 +11,7 @@ import {
   getConvenienceFeeSettings,
   getWalletTransactionsByTransactionId,
   resolveTicketBaseAmount,
-  resolveVoteBaseAmount,
+  resolveVotePaidRevenue,
   stripConvenienceFeeFromGross,
 } from '@/lib/baseAmount';
 import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
@@ -159,13 +159,16 @@ async function fetchMonthlyMetrics(
   const { data: contests } = await supabase
     .from('contests')
     .select('id, vote_currency, vote_price')
-    .eq('organization_id', organizationId)
-    .eq('vote_currency', currency);
+    .eq('organization_id', organizationId);
 
+  // Votes are bucketed by the currency the voter actually paid in (same as the contest board),
+  // so contests of any listing currency are included.
   const contestIds = contests?.map((c) => c.id) || [];
   const contestVotePriceMap: Record<string, number> = {};
+  const contestCurrencyMap: Record<string, string> = {};
   contests?.forEach((c) => {
     contestVotePriceMap[c.id] = Number(c.vote_price) || 0;
+    contestCurrencyMap[c.id] = (c.vote_currency || 'NGN').toUpperCase();
   });
 
   if (contestIds.length > 0) {
@@ -173,7 +176,7 @@ async function fetchMonthlyMetrics(
       supabase
         .from('votes')
         .select(
-          'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, created_at',
+          'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method, created_at',
         )
         .in('contest_id', contestIds)
         .gte('created_at', startIso)
@@ -192,26 +195,28 @@ async function fetchMonthlyMetrics(
       );
     });
 
+    // Manually added (admin) votes never count toward revenue or goals
+    const paidVoteRows = (voteRows || []).filter((v: any) => v.payment_method !== 'admin');
     const walletTxMap = await getWalletTransactionsByTransactionId(
-      voteRows?.map((v) => v.transaction_id) || [],
-    );
-    const baseAmountMap = await getBaseAmountsByTransactionId(
-      voteRows?.map((v) => v.transaction_id) || [],
+      paidVoteRows.map((v) => v.transaction_id),
     );
 
-    voteRows?.forEach((v) => {
-      const listingCurrency = currency;
+    paidVoteRows.forEach((v) => {
+      const listingCurrency = contestCurrencyMap[v.contest_id] || 'NGN';
       const walletTx = v.transaction_id ? walletTxMap.get(v.transaction_id) : undefined;
       const paidCurrency = getPaidTransactionCurrency(
         v.currency,
         walletTx?.currency,
         listingCurrency,
       );
-      if (paidCurrency !== currency) return;
+      if (paidCurrency.toUpperCase() !== currency.toUpperCase()) return;
 
-      const baseAmount = resolveVoteBaseAmount({
+      const baseAmount = resolveVotePaidRevenue({
+        paidCurrency,
+        listingCurrency,
         transactionId: v.transaction_id,
-        walletBaseAmount: v.transaction_id ? baseAmountMap.get(v.transaction_id) : undefined,
+        walletAmount: walletTx?.amount,
+        walletCurrency: walletTx?.currency,
         amountPaid: v.amount_paid,
         netAmount: v.net_amount,
         platformCommission: v.platform_commission,
