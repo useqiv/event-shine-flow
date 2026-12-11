@@ -9,7 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Download, Share2, Loader2, Link2, RectangleVertical, RectangleHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
-import { getContestantUrlById } from '@/lib/urlHelpers';
+import { getContestUrl } from '@/lib/urlHelpers';
 
 interface ShareCardGeneratorProps {
   open: boolean;
@@ -52,7 +52,7 @@ export const ShareCardGenerator: React.FC<ShareCardGeneratorProps> = ({
   const requestId = useRef(0);
 
   const primaryColor = normalizeHex(contest.brand_primary_color || '#7c3aed');
-  const votingUrl = getContestantUrlById(contest.id, contestant.id, contest.custom_slug);
+  const votingUrl = getContestUrl(contest.id, contest.custom_slug, true);
   const displayUrl = votingUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
   const generateCard = useCallback(async () => {
