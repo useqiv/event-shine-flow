@@ -62,6 +62,7 @@ const TRUSTED_PAYMENT_DOMAINS = [
   'checkout.flutterwave.com',
   'api.flutterwave.com',
   'standard.paystack.co',
+  'checkout.bachs.io',
 ];
 
 const isValidPaymentUrl = (url: string): boolean => {

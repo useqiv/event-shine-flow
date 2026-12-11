@@ -3,8 +3,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-internal-gateway",
 };
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
+}
 
 interface FlutterwaveWebhookData {
   event: string;
@@ -227,6 +234,35 @@ const handler = async (req: Request): Promise<Response> => {
 
   // Handle webhook POST from Flutterwave (IPN)
   try {
+    if (req.headers.get("x-internal-gateway") === "bachs") {
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      const auth = (req.headers.get("authorization") || "").trim();
+      if (!serviceKey || !timingSafeEqual(auth, `Bearer ${serviceKey}`)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const internalBody = await req.json();
+      if (internalBody?.event !== "bachs.payment.succeeded" || !internalBody?.data?.tx_ref) {
+        return new Response(JSON.stringify({ error: "Invalid fulfillment payload" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      await processSuccessfulPayment({
+        ...internalBody.data,
+        status: "successful",
+        gateway_label: "Bachs",
+      });
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // CRITICAL: Verify webhook signature - this is MANDATORY to prevent forged payments.
     // Prefer env, then Admin UI setting (platform_settings.flutterwave_webhook_secret).
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -713,6 +749,10 @@ async function processSuccessfulPayment(paymentData: any) {
     influencer_link_id?: string;
   };
   const customer = paymentData.customer || {};
+  const gatewayLabel =
+    typeof paymentData.gateway_label === "string" && paymentData.gateway_label.trim()
+      ? paymentData.gateway_label.trim()
+      : "Flutterwave";
 
   // Flutterwave transaction id (numeric) – useful for logging but NOT a FK to our DB
   const flw_transaction_id = String(paymentData.id || "");
@@ -955,7 +995,7 @@ async function processSuccessfulPayment(paymentData: any) {
         amount: baseAmount,
         currency: voteCurrency,
         quantity: recordedVoteQuantity,
-        payment_method: `Flutterwave (${payment_method.replace(/_/g, " ")})`,
+        payment_method: `${gatewayLabel} (${payment_method.replace(/_/g, " ")})`,
         transaction_ref: paymentData.tx_ref,
         contest_title: contest?.title || "Contest",
         contestant_name: contestant?.name || "Contestant",
@@ -1058,7 +1098,7 @@ async function processSuccessfulPayment(paymentData: any) {
         amount: baseAmount,
         currency: voteCurrency,
         quantity: recordedVoteQuantity,
-        payment_method: `Flutterwave (${payment_method.replace(/_/g, " ")})`,
+        payment_method: `${gatewayLabel} (${payment_method.replace(/_/g, " ")})`,
         transaction_ref: paymentData.tx_ref,
         contest_title: contest?.title || "Contest",
         contestant_name: contestant?.name || "Contestant",
@@ -1220,7 +1260,7 @@ async function processSuccessfulPayment(paymentData: any) {
         amount: baseAmount,
         currency: paymentData.currency || "NGN",
         quantity: ticket_quantity || 1,
-        payment_method: `Flutterwave (${payment_method.replace(/_/g, " ")})`,
+        payment_method: `${gatewayLabel} (${payment_method.replace(/_/g, " ")})`,
         transaction_ref: paymentData.tx_ref,
         event_title: event?.title || "Event",
         event_date: event?.event_date
@@ -1275,7 +1315,7 @@ async function processSuccessfulPayment(paymentData: any) {
       p_amount: amountToAdd,
       p_currency: paymentCurrency,
       p_type: "deposit",
-      p_description: `Wallet funding via Flutterwave (${paymentCurrency})`,
+      p_description: `Wallet funding via ${gatewayLabel} (${paymentCurrency})`,
       p_reference_id: paymentData.tx_ref,
       p_update_referral_earnings: false,
       p_wallet_transaction_id: walletTx?.id ?? null,
@@ -1314,7 +1354,7 @@ async function processSuccessfulPayment(paymentData: any) {
       user_name: customer.name || "Valued Customer",
       amount: baseAmount,
       currency: paymentCurrency,
-      payment_method: `Flutterwave`,
+      payment_method: gatewayLabel,
       transaction_ref: paymentData.tx_ref,
       new_balance: newBalance,
       wallet_currency: paymentCurrency,

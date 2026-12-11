@@ -750,7 +750,7 @@ export const useUpdatePlatformSetting = () => {
       ]);
       const category = publicCheckoutKeys.has(key)
         ? 'public'
-        : key.startsWith('flutterwave')
+        : key.startsWith('flutterwave') || key.startsWith('bachs') || key === 'active_card_gateway'
           ? 'payment'
           : key.startsWith('crypto')
             ? 'crypto'

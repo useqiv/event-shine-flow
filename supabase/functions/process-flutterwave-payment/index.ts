@@ -111,6 +111,30 @@ function formatChargeAmountForFlutterwave(amount: number, currency: string): num
   return Math.max(rounded, minAmount);
 }
 
+function bachsApiBase(secret: string): string | null {
+  if (secret.startsWith("sk_sandbox_")) return "https://sandbox-api.bachs.io";
+  if (secret.startsWith("sk_live_")) return "https://api.bachs.io";
+  return null;
+}
+
+function isSafeAppReturnUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname;
+    if (path !== "/payment-callback" && path !== "/wallet") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (parsed.protocol === "http:" && (host === "localhost" || host === "127.0.0.1")) return true;
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isPublicHttpsAppUrl(url: string): boolean {
+  return isSafeAppReturnUrl(url) && new URL(url).protocol === "https:" &&
+    !["localhost", "127.0.0.1"].includes(new URL(url).hostname.toLowerCase());
+}
+
 async function getExpectedPaymentAmount(
   baseAmount: number,
   baseCurrency: string,
@@ -214,6 +238,7 @@ const handler = async (req: Request): Promise<Response> => {
         "convenience_fee_type",
         "convenience_fee_value",
         "convenience_fee_cap",
+        "active_card_gateway",
       ]);
 
     if (settingsError) {
@@ -228,45 +253,45 @@ const handler = async (req: Request): Promise<Response> => {
 
     const getSetting = (key: string) => settings?.find(s => s.setting_key === key)?.setting_value || "";
 
+    const activeGateway = (getSetting("active_card_gateway") || "flutterwave").toLowerCase() === "bachs"
+      ? "bachs"
+      : "flutterwave";
     const isEnabled = getSetting("flutterwave_enabled");
-    console.log("Flutterwave enabled:", isEnabled);
+    console.log("Active card gateway:", activeGateway, "Flutterwave enabled:", isEnabled);
 
-    // Check if Flutterwave is enabled
-    if (isEnabled !== "true") {
-      console.error("Flutterwave payments are disabled");
-      return new Response(
-        JSON.stringify({ error: "Flutterwave payments are currently disabled. Please enable it in admin settings." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Get secret key: try decrypted RPC first, fallback to plain setting, then env
     let flutterwaveSecretKey = "";
-    
-    // Use the secure RPC to decrypt the key from platform_settings
-    const { data: decryptedKey, error: decryptError } = await supabase
-      .rpc("get_decrypted_platform_setting", { p_key: "flutterwave_secret_key" });
-    
-    if (!decryptError && decryptedKey) {
-      flutterwaveSecretKey = decryptedKey;
-      console.log("Secret key from DB (decrypted): Found (length:", flutterwaveSecretKey.length, ")");
-    } else {
-      // Fallback to plain setting_value (for backward compat during migration)
-      flutterwaveSecretKey = getSetting("flutterwave_secret_key");
-      console.log("Secret key from DB (plain):", flutterwaveSecretKey ? "Found" : "Not found");
-    }
-    
-    if (!flutterwaveSecretKey || flutterwaveSecretKey.includes("****")) {
-      flutterwaveSecretKey = Deno.env.get("FLUTTERWAVE_SECRET_KEY") || "";
-      console.log("Secret key from ENV:", flutterwaveSecretKey ? "Found (length: " + flutterwaveSecretKey.length + ")" : "Not found");
-    }
-    
-    if (!flutterwaveSecretKey) {
-      console.error("FLUTTERWAVE_SECRET_KEY not configured in DB or ENV");
-      return new Response(
-        JSON.stringify({ error: "Payment gateway not configured. Please add your Flutterwave secret key in Admin Settings > Flutterwave Configuration." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    if (activeGateway === "flutterwave") {
+      if (isEnabled !== "true") {
+        console.error("Flutterwave payments are disabled");
+        return new Response(
+          JSON.stringify({ error: "Flutterwave payments are currently disabled. Please enable it in admin settings." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: decryptedKey, error: decryptError } = await supabase
+        .rpc("get_decrypted_platform_setting", { p_key: "flutterwave_secret_key" });
+
+      if (!decryptError && decryptedKey) {
+        flutterwaveSecretKey = decryptedKey;
+        console.log("Secret key from DB (decrypted): Found (length:", flutterwaveSecretKey.length, ")");
+      } else {
+        flutterwaveSecretKey = getSetting("flutterwave_secret_key");
+        console.log("Secret key from DB (plain):", flutterwaveSecretKey ? "Found" : "Not found");
+      }
+
+      if (!flutterwaveSecretKey || flutterwaveSecretKey.includes("****")) {
+        flutterwaveSecretKey = Deno.env.get("FLUTTERWAVE_SECRET_KEY") || "";
+        console.log("Secret key from ENV:", flutterwaveSecretKey ? "Found (length: " + flutterwaveSecretKey.length + ")" : "Not found");
+      }
+
+      if (!flutterwaveSecretKey) {
+        console.error("FLUTTERWAVE_SECRET_KEY not configured in DB or ENV");
+        return new Response(
+          JSON.stringify({ error: "Payment gateway not configured. Please add your Flutterwave secret key in Admin Settings > Flutterwave Configuration." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
     }
 
     const defaultCurrency = getSetting("flutterwave_default_currency") || "NGN";
@@ -615,6 +640,152 @@ const handler = async (req: Request): Promise<Response> => {
           error: `Minimum payment for ${chargeCurrency} is 1. Please select more votes or choose another currency.`,
         }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    meta.charged_amount = chargeAmount;
+    meta.gateway = activeGateway;
+
+    if (activeGateway === "bachs") {
+      const bachsMinimums: Record<string, number> = { NGN: 100, USD: 1, EUR: 1, GBP: 1 };
+      const bachsMinimum = bachsMinimums[chargeCurrency] ?? 1;
+      if (chargeAmount < bachsMinimum) {
+        return new Response(
+          JSON.stringify({
+            error: `Minimum Bachs payment for ${chargeCurrency} is ${bachsMinimum}.`,
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      let bachsSecret = "";
+      const { data: decryptedBachs, error: bachsDecryptError } = await supabase.rpc(
+        "get_decrypted_platform_setting",
+        { p_key: "bachs_secret_key" },
+      );
+      if (!bachsDecryptError && typeof decryptedBachs === "string") bachsSecret = decryptedBachs.trim();
+      if (!bachsSecret || bachsSecret.includes("****")) bachsSecret = Deno.env.get("BACHS_API_KEY") || "";
+
+      const bachsBase = bachsApiBase(bachsSecret);
+      if (!bachsBase) {
+        return new Response(
+          JSON.stringify({
+            error: "Bachs is the active gateway, but its secret key is missing. Add a sk_live_ or sk_sandbox_ key in Platform Settings → Payments.",
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const appReturn = isSafeAppReturnUrl(redirectUrl) ? redirectUrl : "https://www.useqiv.com/payment-callback";
+      meta.return_url = appReturn;
+
+      const bachsBody: Record<string, unknown> = {
+        pricing: { currency: chargeCurrency, amount: chargeAmount.toFixed(2) },
+        billing_currency: chargeCurrency,
+        customer: {
+          email: purchaserEmail,
+          name: purchaserName || "Customer",
+          ...(payload.phone?.trim()?.startsWith("+") ? { phone_number: payload.phone.trim() } : {}),
+        },
+        success_url: `${supabaseUrl}/functions/v1/bachs-return`,
+        reference: tx_ref,
+        metadata: { tx_ref, type: payload.type },
+        expires_in_minutes: 60,
+        customer_creation: "if_required",
+      };
+
+      if (isPublicHttpsAppUrl(appReturn)) {
+        const cancel = new URL(appReturn);
+        cancel.searchParams.set("payment_status", "cancelled");
+        cancel.searchParams.set("tx_ref", tx_ref);
+        bachsBody.cancel_url = cancel.toString();
+      }
+
+      console.log("Calling Bachs checkout...", JSON.stringify({ currency: chargeCurrency, amount: chargeAmount }));
+      const bachsResponse = await fetch(`${bachsBase}/v1/checkout-sessions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${bachsSecret}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": tx_ref,
+        },
+        body: JSON.stringify(bachsBody),
+      });
+      const bachsText = await bachsResponse.text();
+      let parsedBachs: Record<string, any> = {};
+      try {
+        parsedBachs = JSON.parse(bachsText);
+      } catch {
+        console.error("Failed to parse Bachs response");
+      }
+      const bachsSession = parsedBachs.checkout_url || parsedBachs.checkout_id
+        ? parsedBachs
+        : (parsedBachs.data || {});
+      const bachsData = {
+        checkout_url: bachsSession.checkout_url || bachsSession.url,
+        checkout_id: bachsSession.checkout_id || bachsSession.id,
+        detail: parsedBachs.detail || bachsSession.detail,
+        message: parsedBachs.message || bachsSession.message,
+      };
+
+      if (!bachsResponse.ok || !bachsData.checkout_url || !bachsData.checkout_id) {
+        const detail = bachsData.detail || bachsData.message || "Failed to start Bachs checkout";
+        console.error("Bachs checkout error:", bachsResponse.status, detail);
+        return new Response(
+          JSON.stringify({ error: detail }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      meta.bachs_checkout_id = bachsData.checkout_id;
+      const isGuestUser = !payload.user_id || String(payload.user_id).startsWith("guest_");
+      let walletId: string | null = null;
+      if (!isGuestUser) {
+        const { data: wallet, error: walletError } = await supabase
+          .from("wallets")
+          .select("id")
+          .eq("user_id", payload.user_id)
+          .maybeSingle();
+        if (walletError) console.log("Wallet lookup error (non-critical):", walletError.message);
+        walletId = wallet?.id || null;
+      }
+
+      const transactionType = payload.type === "wallet" ? "deposit" : payload.type;
+      const txInsertData: Record<string, unknown> = {
+        amount: serverVerifiedAmount,
+        type: transactionType,
+        status: "pending",
+        reference_id: tx_ref,
+        currency: chargeCurrency,
+        payment_metadata: { ...meta, base_amount: meta.base_amount ?? serverVerifiedAmount },
+        gateway_provider_reference: bachsData.checkout_id,
+        description: payload.type === "wallet"
+          ? `Wallet funding via Bachs (${chargeCurrency})`
+          : `Pending ${payload.type} payment via Bachs${isGuestUser ? " (guest)" : ""}`,
+      };
+
+      if (!isGuestUser && walletId) {
+        txInsertData.user_id = payload.user_id;
+        txInsertData.wallet_id = walletId;
+      } else if (!isGuestUser && payload.type !== "form") {
+        return new Response(
+          JSON.stringify({ error: "Wallet not found. Please contact support." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { error: txError } = await supabase.from("wallet_transactions").insert(txInsertData);
+      if (txError) {
+        console.error("Failed to record pending Bachs transaction:", txError.message);
+        return new Response(
+          JSON.stringify({ error: "Unable to initialize payment tracking. Please try again." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, payment_link: bachsData.checkout_url, tx_ref }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

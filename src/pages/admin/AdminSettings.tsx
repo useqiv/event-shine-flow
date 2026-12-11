@@ -51,6 +51,18 @@ const AdminSettings: React.FC = () => {
   const [flutterwaveFormDirty, setFlutterwaveFormDirty] = useState(false);
   const [isSavingFlutterwave, setIsSavingFlutterwave] = useState(false);
   const [flutterwaveErrors, setFlutterwaveErrors] = useState<Record<string, string>>({});
+  const [bachsForm, setBachsForm] = useState({ secret_key: '', webhook_secret: '' });
+  const [bachsFormDirty, setBachsFormDirty] = useState(false);
+  const [isSavingBachs, setIsSavingBachs] = useState(false);
+  const [bachsErrors, setBachsErrors] = useState<Record<string, string>>({});
+  const [isTestingBachs, setIsTestingBachs] = useState(false);
+  const [bachsConnectionStatus, setBachsConnectionStatus] = useState<{
+    connected: boolean;
+    message: string;
+    environment?: string;
+  } | null>(null);
+  const [gatewaySwitchTarget, setGatewaySwitchTarget] = useState<'flutterwave' | 'bachs' | null>(null);
+  const [isSwitchingGateway, setIsSwitchingGateway] = useState(false);
 
   // Initialize Flutterwave form when settings load
   React.useEffect(() => {
@@ -116,6 +128,102 @@ const AdminSettings: React.FC = () => {
       toast.error('Failed to save Flutterwave settings');
     } finally {
       setIsSavingFlutterwave(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!settings || bachsFormDirty) return;
+    setBachsForm({
+      secret_key: settings.find(s => s.setting_key === 'bachs_secret_key')?.setting_value || '',
+      webhook_secret: settings.find(s => s.setting_key === 'bachs_webhook_secret')?.setting_value || '',
+    });
+  }, [settings, bachsFormDirty]);
+
+  const handleBachsFormChange = (field: 'secret_key' | 'webhook_secret', value: string) => {
+    setBachsForm(prev => ({ ...prev, [field]: value }));
+    setBachsFormDirty(true);
+    if (bachsErrors[field]) setBachsErrors(prev => ({ ...prev, [field]: '' }));
+  };
+
+  const saveBachsSettings = async () => {
+    const errors: Record<string, string> = {};
+    if (
+      bachsForm.secret_key &&
+      !bachsForm.secret_key.includes('****') &&
+      !/^sk_(live|sandbox)_/.test(bachsForm.secret_key)
+    ) {
+      errors.secret_key = 'Secret key should start with sk_live_ or sk_sandbox_';
+    }
+    setBachsErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      toast.error('Please fix the Bachs key before saving');
+      return;
+    }
+
+    const updates: Promise<unknown>[] = [];
+    if (bachsForm.secret_key.trim()) {
+      updates.push(updateSetting.mutateAsync({ key: 'bachs_secret_key', value: bachsForm.secret_key.trim() }));
+    }
+    if (bachsForm.webhook_secret.trim()) {
+      updates.push(updateSetting.mutateAsync({ key: 'bachs_webhook_secret', value: bachsForm.webhook_secret.trim() }));
+    }
+    if (updates.length === 0) {
+      toast.error('Enter a Bachs secret key or webhook signing secret');
+      return;
+    }
+
+    setIsSavingBachs(true);
+    try {
+      await Promise.all(updates);
+      toast.success('Bachs settings saved');
+      setBachsFormDirty(false);
+    } catch {
+      toast.error('Failed to save Bachs settings');
+    } finally {
+      setIsSavingBachs(false);
+    }
+  };
+
+  const testBachsConnection = async () => {
+    setIsTestingBachs(true);
+    setBachsConnectionStatus(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('test-bachs-connection');
+      if (error) throw error;
+      setBachsConnectionStatus(data);
+      if (data?.connected) toast.success('Bachs connection successful');
+      else toast.error(data?.message || 'Bachs connection failed');
+    } catch (err: any) {
+      setBachsConnectionStatus({ connected: false, message: err.message || 'Connection test failed' });
+      toast.error('Failed to test Bachs connection');
+    } finally {
+      setIsTestingBachs(false);
+    }
+  };
+
+  const requestGatewaySwitch = (target: 'flutterwave' | 'bachs') => {
+    const current = getSetting('active_card_gateway') === 'bachs' ? 'bachs' : 'flutterwave';
+    if (target === current) return;
+    if (target === 'bachs' && (!getSetting('bachs_secret_key') || !getSetting('bachs_webhook_secret'))) {
+      toast.error('Save the Bachs secret key and webhook signing secret before switching');
+      return;
+    }
+    setGatewaySwitchTarget(target);
+  };
+
+  const confirmGatewaySwitch = async () => {
+    if (!gatewaySwitchTarget) return;
+    setIsSwitchingGateway(true);
+    try {
+      if (gatewaySwitchTarget === 'flutterwave' && getSetting('flutterwave_enabled') !== 'true') {
+        await updateSetting.mutateAsync({ key: 'flutterwave_enabled', value: 'true' });
+      }
+      await updateSetting.mutateAsync({ key: 'active_card_gateway', value: gatewaySwitchTarget });
+    } catch {
+      toast.error('Could not switch the payment gateway');
+    } finally {
+      setIsSwitchingGateway(false);
+      setGatewaySwitchTarget(null);
     }
   };
 
@@ -249,7 +357,7 @@ const AdminSettings: React.FC = () => {
   };
 
   // Track if any form has unsaved changes
-  const hasUnsavedChanges = flutterwaveFormDirty || commissionFormDirty || cryptoFormDirty;
+  const hasUnsavedChanges = flutterwaveFormDirty || bachsFormDirty || commissionFormDirty || cryptoFormDirty;
 
   // Tab navigation with unsaved changes warning
   const [pendingTab, setPendingTab] = useState<string | null>(null);
@@ -420,6 +528,23 @@ const AdminSettings: React.FC = () => {
           </AlertDialogContent>
         </AlertDialog>
 
+        <AlertDialog open={gatewaySwitchTarget !== null} onOpenChange={(open) => { if (!open) setGatewaySwitchTarget(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Switch card checkout to {gatewaySwitchTarget === 'bachs' ? 'Bachs' : 'Flutterwave'}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                New votes, tickets, donations, form payments, and wallet funding will use {gatewaySwitchTarget === 'bachs' ? 'Bachs' : 'Flutterwave'}. Payments already started on the other gateway can still finish. Crypto payments are not affected.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isSwitchingGateway}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmGatewaySwitch} disabled={isSwitchingGateway}>
+                {isSwitchingGateway ? 'Switching...' : 'Switch gateway'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <Tabs value={currentTab} onValueChange={handleTabChange}>
           <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
             <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:grid-cols-4 lg:grid-cols-8 h-auto flex-wrap">
@@ -429,7 +554,7 @@ const AdminSettings: React.FC = () => {
               </TabsTrigger>
               <TabsTrigger value="payments" className="text-xs sm:text-sm whitespace-nowrap">
                 Payments
-                {flutterwaveFormDirty && <span className="ml-1 h-2 w-2 rounded-full bg-amber-500" />}
+                {(flutterwaveFormDirty || bachsFormDirty) && <span className="ml-1 h-2 w-2 rounded-full bg-amber-500" />}
               </TabsTrigger>
               <TabsTrigger value="crypto" className="text-xs sm:text-sm whitespace-nowrap">
                 Crypto
@@ -523,6 +648,47 @@ const AdminSettings: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="payments" className="space-y-6 mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><CreditCard className="h-5 w-5" /> Card checkout gateway</CardTitle>
+                <CardDescription>
+                  Votes, tickets, donations, form payments, and wallet funding use the gateway selected here. Switch to Bachs when Flutterwave is down, then switch back when it recovers. Crypto stays on its own setting.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-3 md:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => requestGatewaySwitch('flutterwave')}
+                  className={cn(
+                    "text-left p-4 border rounded-lg transition-colors hover:bg-muted/50",
+                    getSetting('active_card_gateway') !== 'bachs' && "border-primary ring-1 ring-primary"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium">Flutterwave</p>
+                    {getSetting('active_card_gateway') !== 'bachs' && <Badge>Active</Badge>}
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1">Primary card processor</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => requestGatewaySwitch('bachs')}
+                  className={cn(
+                    "text-left p-4 border rounded-lg transition-colors hover:bg-muted/50",
+                    getSetting('active_card_gateway') === 'bachs' && "border-primary ring-1 ring-primary"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium">Bachs</p>
+                    {getSetting('active_card_gateway') === 'bachs' && <Badge>Active</Badge>}
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Fallback processor from <a href="https://bachs.io/" target="_blank" rel="noreferrer" className="underline" onClick={(e) => e.stopPropagation()}>bachs.io</a>
+                  </p>
+                </button>
+              </CardContent>
+            </Card>
+
             {/* Payment Settings */}
             <Card>
               <CardHeader>
@@ -549,6 +715,118 @@ const AdminSettings: React.FC = () => {
                 <div>
                   <Label>Minimum Payout Amount (NGN)</Label>
                   <Input type="number" defaultValue={getSetting('minimum_payout_amount')} onBlur={(e) => handleUpdate('minimum_payout_amount', e.target.value)} className="mt-2" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Bachs configuration</CardTitle>
+                <CardDescription>
+                  Used only when Bachs is the active card gateway. Platform card fees below are included in the amount sent to Bachs. Bachs minimums apply (NGN 100, USD 1).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid gap-4">
+                  <div>
+                    <Label>Secret key</Label>
+                    <Input
+                      type="password"
+                      placeholder="sk_live_... or sk_sandbox_..."
+                      value={bachsForm.secret_key}
+                      onChange={(e) => handleBachsFormChange('secret_key', e.target.value)}
+                      className={cn("mt-2 font-mono text-sm", bachsErrors.secret_key && "border-destructive")}
+                    />
+                    {bachsErrors.secret_key ? (
+                      <p className="text-xs text-destructive mt-1">{bachsErrors.secret_key}</p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        From the Bachs developer portal. A sk_sandbox_ key uses the sandbox. A sk_live_ key takes real payments.
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label>Webhook signing secret</Label>
+                    <Input
+                      type="password"
+                      placeholder="Endpoint signing secret"
+                      value={bachsForm.webhook_secret}
+                      onChange={(e) => handleBachsFormChange('webhook_secret', e.target.value)}
+                      className="mt-2 font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">From the webhook endpoint page. This is not the API key.</p>
+                  </div>
+                </div>
+
+                <div>
+                  <Label>Webhook URL</Label>
+                  <Input
+                    readOnly
+                    value="https://tirqmqzgksclsjxfiham.supabase.co/functions/v1/bachs-webhook"
+                    className="mt-2 font-mono text-sm bg-muted cursor-pointer"
+                    onClick={() => {
+                      navigator.clipboard.writeText("https://tirqmqzgksclsjxfiham.supabase.co/functions/v1/bachs-webhook");
+                      toast.success("Webhook URL copied");
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Add this URL in the Bachs developer portal under Webhooks.</p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Button onClick={saveBachsSettings} disabled={!bachsFormDirty || isSavingBachs}>
+                    {isSavingBachs ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</>
+                    ) : (
+                      <><CheckCircle className="h-4 w-4 mr-2" /> Save Bachs settings</>
+                    )}
+                  </Button>
+                  {bachsFormDirty && <span className="text-sm text-muted-foreground">You have unsaved changes</span>}
+                </div>
+
+                <div className="p-4 bg-muted rounded-lg">
+                  <p className="text-sm font-medium">Setup</p>
+                  <ol className="text-xs text-muted-foreground mt-2 space-y-1 list-decimal list-inside">
+                    <li>Create a Bachs account at bachs.io and open the developer portal.</li>
+                    <li>Copy the secret API key into the field above and save.</li>
+                    <li>Add the webhook URL and paste that endpoint’s signing secret, then save again.</li>
+                    <li>Test the connection, then select Bachs as the active card gateway.</li>
+                  </ol>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Checkout and webhook details are in the <a href="https://docs.bachs.io/guides/checkout/checkout-sessions" target="_blank" rel="noreferrer" className="underline">Bachs checkout guide</a>.
+                  </p>
+                </div>
+
+                <div className="p-4 border rounded-lg space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Connection status</p>
+                      <p className="text-sm text-muted-foreground">Tests the saved secret key, not unsaved text in the form</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={testBachsConnection} disabled={isTestingBachs}>
+                      {isTestingBachs ? (
+                        <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Testing...</>
+                      ) : (
+                        <><RefreshCw className="h-4 w-4 mr-2" /> Test connection</>
+                      )}
+                    </Button>
+                  </div>
+                  {bachsConnectionStatus && (
+                    <div className={`p-3 rounded-lg flex items-start gap-3 ${
+                      bachsConnectionStatus.connected ? 'bg-green-500/10 border border-green-500/20' : 'bg-destructive/10 border border-destructive/20'
+                    }`}>
+                      {bachsConnectionStatus.connected ? (
+                        <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                      ) : (
+                        <XCircle className="h-5 w-5 text-destructive mt-0.5" />
+                      )}
+                      <div>
+                        <p className={`text-sm font-medium ${bachsConnectionStatus.connected ? 'text-green-600' : 'text-destructive'}`}>
+                          {bachsConnectionStatus.connected ? 'Connected' : 'Connection failed'}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">{bachsConnectionStatus.message}</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
