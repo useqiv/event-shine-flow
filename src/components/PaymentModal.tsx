@@ -262,6 +262,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
+        onOpenAutoFocus={(e) => e.preventDefault()}
         className="inset-x-0 w-full max-w-none p-0 gap-0 rounded-t-2xl max-h-[92dvh] flex flex-col overflow-hidden sm:mx-auto sm:max-w-lg"
       >
         <SheetHeader className="px-4 pt-4 pb-2 pr-12 text-left shrink-0">
