@@ -26,6 +26,7 @@ interface RealtimeLeaderboardProps {
   primaryColor?: string;
   secondaryColor?: string;
   showLiveBadge?: boolean;
+  hideVotes?: boolean;
   className?: string;
 }
 
@@ -37,6 +38,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
   primaryColor = '#7c3aed',
   secondaryColor = '#f97316',
   showLiveBadge = true,
+  hideVotes = false,
   className,
 }) => {
   const voteDisplayMode = normalizeVoteDisplayMode(voteDisplayModeProp);
@@ -273,27 +275,29 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   )}
                 </div>
 
-                <div
-                  className={cn(
-                    'transition-transform duration-300',
-                    isAnimating && 'scale-105',
-                  )}
-                >
-                  <ContestantVoteDisplay
-                    mode={voteDisplayMode}
-                    voteCount={contestant.vote_count}
-                    maxVotes={maxVotes}
-                    isPublicVotes={contestant.is_public_votes !== false}
-                    primaryColor={primaryColor}
-                  />
-                </div>
+                {!hideVotes && (
+                  <div
+                    className={cn(
+                      'transition-transform duration-300',
+                      isAnimating && 'scale-105',
+                    )}
+                  >
+                    <ContestantVoteDisplay
+                      mode={voteDisplayMode}
+                      voteCount={contestant.vote_count}
+                      maxVotes={maxVotes}
+                      isPublicVotes={contestant.is_public_votes !== false}
+                      primaryColor={primaryColor}
+                    />
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
 
-      {recentSurges.length > 0 && (
+      {!hideVotes && recentSurges.length > 0 && (
         <div className="rounded-lg border border-border/70 bg-secondary/20 p-3 space-y-2">
           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Zap className="h-4 w-4 text-amber-500" />

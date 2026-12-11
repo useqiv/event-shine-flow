@@ -200,6 +200,7 @@ const ContestLiveVoting = () => {
           primaryColor={primaryColor}
           secondaryColor={secondaryColor}
           showLiveBadge={false}
+          hideVotes
         />
       </div>
     </div>
