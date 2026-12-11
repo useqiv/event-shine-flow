@@ -43,8 +43,6 @@ const ContestAnalytics = () => {
   const {
     grossByCurrency: revenueByCurrencyAligned,
     totalVotes: revenueTotalVotes,
-    listingVoteQuantity,
-    listingCatalogGross,
   } = useContestRevenueByCurrency(id);
   const { maxHourlyCount, maxDailyVotes } = useChartMaxValues(analytics);
   const currency = contest?.vote_currency || 'NGN';
@@ -154,10 +152,6 @@ const ContestAnalytics = () => {
                       grossByCurrency={revenueByCurrency}
                       commissionRatePercent={voteCommission}
                       listingCurrency={currency}
-                      totalVotes={revenueTotalVotes || analytics.totalVotes}
-                      listingVoteQuantity={listingVoteQuantity}
-                      listingCatalogGross={listingCatalogGross}
-                      voteUnitPrice={Number(contest?.vote_price) || 0}
                       totalLabel="Gross Revenue"
                       netLabel={`Net (${voteCommission}% deducted)`}
                     />

@@ -127,8 +127,6 @@ const ContestManagement = () => {
   const {
     grossByCurrency: contestGrossByCurrency,
     totalVotes: revenueTotalVotes,
-    listingVoteQuantity,
-    listingCatalogGross,
   } = useContestRevenueByCurrency(id);
   const netByCurrency = applyCommissionToRevenueByCurrency(contestGrossByCurrency, voteCommission);
   const contestCurrency = contest?.vote_currency || 'NGN';
@@ -839,10 +837,6 @@ const ContestManagement = () => {
                     grossByCurrency={contestGrossByCurrency}
                     commissionRatePercent={voteCommission}
                     listingCurrency={contestCurrency}
-                    totalVotes={revenueTotalVotes}
-                    listingVoteQuantity={listingVoteQuantity}
-                    listingCatalogGross={listingCatalogGross}
-                    voteUnitPrice={Number(contest.vote_price) || 0}
                     size="sm"
                   />
                 </div>

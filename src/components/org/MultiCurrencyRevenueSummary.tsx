@@ -11,14 +11,8 @@ interface MultiCurrencyRevenueSummaryProps {
   grossByCurrency: Record<string, number>;
   commissionRatePercent: number;
   listingCurrency: string;
-  /** Vote count from the same aggregation as revenue (not contests.total_votes). */
+  /** Shown only when there is no paid revenue yet. */
   totalVotes?: number;
-  /** Votes paid in listing currency; used with listingCatalogGross for alignment hint. */
-  listingVoteQuantity?: number;
-  /** Sum of vote-price line totals for listing-currency votes. */
-  listingCatalogGross?: number;
-  /** Per-vote listing price when no tiered options (for display only). */
-  voteUnitPrice?: number;
   totalLabel?: string;
   netLabel?: string;
   size?: 'sm' | 'md';
@@ -30,9 +24,6 @@ const MultiCurrencyRevenueSummary: React.FC<MultiCurrencyRevenueSummaryProps> = 
   commissionRatePercent,
   listingCurrency,
   totalVotes,
-  listingVoteQuantity,
-  listingCatalogGross,
-  voteUnitPrice,
   totalLabel = 'Total Revenue',
   netLabel = 'Net Revenue',
   size = 'md',
@@ -44,16 +35,6 @@ const MultiCurrencyRevenueSummary: React.FC<MultiCurrencyRevenueSummaryProps> = 
     (a, b) => (gross[b] || 0) - (gross[a] || 0),
   );
   const multi = hasMultipleRevenueCurrencies(gross);
-  const listing = (listingCurrency || 'NGN').toUpperCase();
-  const listingGross = gross[listing] || 0;
-  const showListingAlignment =
-    listingVoteQuantity != null &&
-    listingVoteQuantity > 0 &&
-    listingCatalogGross != null &&
-    listingCatalogGross > 0 &&
-    listingGross > 0 &&
-    Math.abs(listingGross - listingCatalogGross) <= Math.max(0.02, listingCatalogGross * 0.02);
-
   const amountClass = size === 'sm' ? 'text-sm font-semibold' : 'text-lg font-bold';
 
   if (currencies.length === 0) {
@@ -76,11 +57,6 @@ const MultiCurrencyRevenueSummary: React.FC<MultiCurrencyRevenueSummaryProps> = 
 
   return (
     <div className={`space-y-3 ${className}`}>
-      {totalVotes != null && totalVotes > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {totalVotes.toLocaleString()} vote{totalVotes === 1 ? '' : 's'} counted in revenue
-        </p>
-      )}
       {multi && (
         <p className="text-xs text-muted-foreground">
           Revenue is shown per paid currency (never mixed).
@@ -103,16 +79,6 @@ const MultiCurrencyRevenueSummary: React.FC<MultiCurrencyRevenueSummaryProps> = 
               {formatCurrency(net[code] || 0, code)}
             </span>
           </div>
-          {code === listing && showListingAlignment && (
-            <p className="text-[10px] text-muted-foreground leading-snug">
-              {listingVoteQuantity!.toLocaleString()} vote{listingVoteQuantity === 1 ? '' : 's'} at listing
-              price
-              {voteUnitPrice != null && voteUnitPrice > 0
-                ? ` (${formatCurrency(voteUnitPrice, listing)})`
-                : ''}{' '}
-              = {formatCurrency(listingCatalogGross!, listing)}
-            </p>
-          )}
         </div>
       ))}
     </div>

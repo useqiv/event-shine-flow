@@ -95,8 +95,6 @@ const ManageContests = () => {
               const contestData = contestRevenues?.[contest.id] || {
                 grossByCurrency: {},
                 totalVotes: 0,
-                listingVoteQuantity: 0,
-                listingCatalogGross: 0,
               };
 
               return (
@@ -139,10 +137,6 @@ const ManageContests = () => {
                         grossByCurrency={contestData.grossByCurrency}
                         commissionRatePercent={voteCommission}
                         listingCurrency={contest.vote_currency || 'NGN'}
-                        totalVotes={contestData.totalVotes}
-                        listingVoteQuantity={contestData.listingVoteQuantity}
-                        listingCatalogGross={contestData.listingCatalogGross}
-                        voteUnitPrice={Number(contest.vote_price) || 0}
                         size="sm"
                       />
                     </div>
