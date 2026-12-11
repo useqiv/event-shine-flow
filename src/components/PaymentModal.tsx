@@ -274,6 +274,48 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
         </SheetHeader>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 space-y-3">
+          {/* Guest contact details: shown at the top so they are visible on mobile before paying */}
+          {isGuest && (
+            <div className="space-y-3 pb-3 border-b">
+              <div>
+                <Label htmlFor="guest-email">Email Address <span className="text-destructive">*</span></Label>
+                <Input
+                  id="guest-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="your@email.com"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  className="mt-1"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  We'll send your receipt to this email
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="guest-name">
+                  Full Name {type === 'ticket' ? <span className="text-destructive">*</span> : '(optional)'}
+                </Label>
+                <Input
+                  id="guest-name"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="John Doe"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  className="mt-1"
+                  required={type === 'ticket'}
+                />
+                {type === 'ticket' && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    This name will appear on your ticket
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Currency Selection */}
           <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2">
@@ -390,43 +432,6 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
             </TabsList>
 
             <TabsContent value="flutterwave" className="space-y-3 mt-3">
-              {isGuest && (
-                <div className="space-y-3 pb-3 border-b">
-                  <div>
-                    <Label htmlFor="guest-email">Email Address *</Label>
-                    <Input
-                      id="guest-email"
-                      type="email"
-                      placeholder="your@email.com"
-                      value={guestEmail}
-                      onChange={(e) => setGuestEmail(e.target.value)}
-                      className="mt-1"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      We'll send your receipt to this email
-                    </p>
-                  </div>
-                  <div>
-                    <Label htmlFor="guest-name">
-                      Full Name {type === 'ticket' ? <span className="text-destructive">*</span> : '(optional)'}
-                    </Label>
-                    <Input
-                      id="guest-name"
-                      type="text"
-                      placeholder="John Doe"
-                      value={guestName}
-                      onChange={(e) => setGuestName(e.target.value)}
-                      className="mt-1"
-                      required={type === 'ticket'}
-                    />
-                    {type === 'ticket' && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        This name will appear on your ticket
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
               <p className="text-sm text-muted-foreground">
                 Pay with card, bank transfer, or mobile money
               </p>
@@ -440,23 +445,6 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                     <AlertDescription>{cryptoMinimumMessage}</AlertDescription>
                   </Alert>
                 )}
-                {isGuest && type === 'ticket' && (
-                  <div className="space-y-3 pb-3 border-b">
-                    <div>
-                      <Label htmlFor="guest-name-crypto">
-                        Full Name <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="guest-name-crypto"
-                        type="text"
-                        placeholder="John Doe"
-                        value={guestName}
-                        onChange={(e) => setGuestName(e.target.value)}
-                        className="mt-1"
-                      />
-                    </div>
-                  </div>
-                )}
                 <CryptoPaymentSection
                   params={{
                     type,
@@ -469,9 +457,6 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                   }}
                   disabled={!canProceed || !!cryptoMinimumMessage}
                   onVerified={handleCryptoVerified}
-                  showGuestEmail={isGuest}
-                  guestEmail={guestEmail}
-                  onGuestEmailChange={setGuestEmail}
                 />
               </TabsContent>
             )}
