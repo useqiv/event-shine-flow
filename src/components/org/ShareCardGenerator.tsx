@@ -110,7 +110,6 @@ export const ShareCardGenerator: React.FC<ShareCardGeneratorProps> = ({
       const data: CardData = {
         name: contestant.name,
         contestTitle: contest.title,
-        votes: Number(contestant.vote_count ?? 0),
         url: displayUrl,
         primary: primaryColor,
         photo,
@@ -144,7 +143,7 @@ export const ShareCardGenerator: React.FC<ShareCardGeneratorProps> = ({
       if (currentRequest === requestId.current) setIsGenerating(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [format, contestant.id, contestant.name, contestant.photo_url, contestant.vote_count, contest.id, contest.title, contest.brand_logo_url, primaryColor, displayUrl]);
+  }, [format, contestant.id, contestant.name, contestant.photo_url, contest.id, contest.title, contest.brand_logo_url, primaryColor, displayUrl]);
 
   useEffect(() => {
     if (open) {
@@ -308,7 +307,6 @@ export const ShareCardGenerator: React.FC<ShareCardGeneratorProps> = ({
 interface CardData {
   name: string;
   contestTitle: string;
-  votes: number;
   url: string;
   primary: string;
   photo: HTMLImageElement | null;
@@ -433,53 +431,21 @@ function drawLogoChip(
   ctx.drawImage(logo, x + pad, y + (height - logoH) / 2, logoW, logoH);
 }
 
-function drawVotesPanel(
+function drawTagline(
   ctx: CanvasRenderingContext2D,
+  text: string,
   x: number,
   y: number,
-  w: number,
-  h: number,
-  votes: number,
-  numberSize: number,
+  maxWidth: number,
+  size: number,
   align: 'center' | 'left'
 ) {
-  // Frosted glass panel
-  ctx.save();
-  ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  roundRect(ctx, x, y, w, h, h * 0.28);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-
-  const numText = votes.toLocaleString();
-  const label = votes === 1 ? 'VOTE' : 'VOTES';
-
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = `800 ${numberSize}px ${FONT}`;
-  const numW = ctx.measureText(numText).width;
-  const labelSize = Math.round(numberSize * 0.36);
-  ctx.font = `700 ${labelSize}px ${FONT}`;
-  setLetterSpacing(ctx, labelSize * 0.14);
-  const labelW = ctx.measureText(label).width;
-  const gap = numberSize * 0.28;
-  const total = numW + gap + labelW;
-
-  const startX = align === 'center' ? x + (w - total) / 2 : x + h * 0.4;
-  const baseline = y + h / 2 + numberSize * 0.35;
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `800 ${numberSize}px ${FONT}`;
-  setLetterSpacing(ctx, 0);
-  ctx.fillText(numText, startX, baseline);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  ctx.font = `700 ${labelSize}px ${FONT}`;
-  setLetterSpacing(ctx, labelSize * 0.14);
-  ctx.fillText(label, startX + numW + gap, baseline);
-  setLetterSpacing(ctx, 0);
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  const t = fitText(ctx, text, maxWidth, 500, size, Math.round(size * 0.65), 0);
+  ctx.font = t.font;
+  ctx.fillText(t.text, x, y);
 }
 
 function drawCta(
@@ -558,9 +524,8 @@ function drawPortrait(ctx: CanvasRenderingContext2D, w: number, h: number, data:
   ctx.fillText(title.text, cx + 2, titleY);
   setLetterSpacing(ctx, 0);
 
-  // Small kicker above photo
-  const photoR = 255;
-  const photoY = 585;
+  const photoR = 275;
+  const photoY = 610;
   drawAvatar(ctx, cx, photoY, photoR, data);
 
   // Name
@@ -573,11 +538,11 @@ function drawPortrait(ctx: CanvasRenderingContext2D, w: number, h: number, data:
   ctx.shadowColor = 'rgba(0,0,0,0.25)';
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 4;
-  ctx.fillText(name.text, cx, 925);
+  ctx.fillText(name.text, cx, 990);
   ctx.restore();
 
-  // Votes
-  drawVotesPanel(ctx, 140, 995, w - 280, 124, data.votes, 70, 'center');
+  // Tagline
+  drawTagline(ctx, 'Your vote can make the difference', cx, 1066, maxTextW, 34, 'center');
 
   // CTA
   drawCta(ctx, 140, 1158, w - 280, 100, data.primary, 38);
@@ -627,11 +592,11 @@ function drawLandscape(ctx: CanvasRenderingContext2D, w: number, h: number, data
   ctx.shadowColor = 'rgba(0,0,0,0.25)';
   ctx.shadowBlur = 10;
   ctx.shadowOffsetY = 3;
-  ctx.fillText(name.text, textX, 190);
+  ctx.fillText(name.text, textX, 220);
   ctx.restore();
 
-  // Votes
-  drawVotesPanel(ctx, textX, 252, Math.min(maxW, 460), 96, data.votes, 54, 'left');
+  // Tagline
+  drawTagline(ctx, 'Your vote can make the difference', textX, 295, maxW, 28, 'left');
 
   // CTA
   drawCta(ctx, textX, 392, 320, 84, data.primary, 28);
