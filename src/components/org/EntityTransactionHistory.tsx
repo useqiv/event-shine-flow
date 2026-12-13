@@ -17,6 +17,7 @@ import {
   getWalletTransactionsByTransactionId,
   getConvenienceFeeSettings,
   resolveVotePaidRevenue,
+  resolveTicketPaidRevenue,
 } from '@/lib/baseAmount';
 
 type EntityType = 'contest' | 'event' | 'campaign';
@@ -34,6 +35,7 @@ interface Transaction {
   user_name: string | null;
   user_email: string | null;
   amount: number;
+  currency?: string;
   base_amount: number | null;
   quantity: number;
   votes_before: number | null;
@@ -263,7 +265,7 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
         
         const [ticketTypesRes, usersRes] = await Promise.all([
           ticketTypeIds.length > 0 
-            ? supabase.from('ticket_types').select('id, name').in('id', ticketTypeIds)
+            ? supabase.from('ticket_types').select('id, name, currency, price').in('id', ticketTypeIds)
             : { data: [] },
           userIds.length > 0 
             ? supabase.from('profiles').select('id, full_name, email').in('id', userIds)
@@ -273,19 +275,38 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
         const ticketTypesMap = new Map((ticketTypesRes.data || []).map(tt => [tt.id, tt]));
         const usersMap = new Map((usersRes.data || []).map(u => [u.id, u]));
         
-        const walletTxMap = await getWalletTransactionsByTransactionId(
-          data?.map((t: any) => t.transaction_id) || [],
-        );
+        const [convenienceFeeSettings, walletTxMap] = await Promise.all([
+          getConvenienceFeeSettings(),
+          getWalletTransactionsByTransactionId(
+            data?.map((t: any) => t.transaction_id) || [],
+          ),
+        ]);
 
         const enrichedData = data?.map(t => {
           const transactionId = (t as { transaction_id?: string | null }).transaction_id;
           const walletTx = transactionId ? walletTxMap.get(transactionId) : undefined;
+          const ticketType = ticketTypesMap.get(t.ticket_type_id);
+          const listingCurrency = (ticketType?.currency || currency || 'NGN').toUpperCase();
+          const paid_currency = getPaidTransactionCurrency(walletTx?.currency, listingCurrency);
+          const base_amount = resolveTicketPaidRevenue({
+            paidCurrency: paid_currency,
+            listingCurrency,
+            transactionId,
+            walletAmount: walletTx?.amount,
+            walletCurrency: walletTx?.currency,
+            amountPaid: t.amount_paid,
+            netAmount: (t as any).net_amount,
+            platformCommission: (t as any).platform_commission,
+            quantity: t.quantity,
+            ticketPrice: ticketType?.price != null ? Number(ticketType.price) : null,
+            convenienceFeeSettings,
+          });
           return {
             ...t,
-            ticket_type: ticketTypesMap.get(t.ticket_type_id),
+            ticket_type: ticketType,
             user: usersMap.get(t.user_id),
-            base_amount: walletTx?.amount ?? null,
-            paid_currency: walletTx?.currency || currency,
+            base_amount,
+            paid_currency,
           };
         });
         
@@ -345,7 +366,7 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
     
     return data.transactions.map((t: any) => {
       if (entityType === 'contest') {
-        const displayAmount = Number(t.amount_paid ?? t.base_amount ?? 0);
+        const displayAmount = Number(t.base_amount ?? t.amount_paid ?? 0);
         const rowCurrency = getPaidTransactionCurrency(t.paid_currency, currency);
         return {
           id: t.id,
@@ -368,7 +389,7 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
           id: t.id,
           user_name: t.guest_name || t.user?.full_name || 'Guest',
           user_email: t.guest_email || t.user?.email || '',
-          amount: Number(t.amount_paid ?? t.base_amount ?? 0),
+          amount: Number(t.base_amount ?? t.amount_paid ?? 0),
           currency: rowCurrency,
           base_amount: t.base_amount != null ? Number(t.base_amount) : null,
           quantity: t.quantity || 1,

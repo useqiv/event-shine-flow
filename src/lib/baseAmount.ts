@@ -6,6 +6,9 @@ export interface ConvenienceFeeSettings {
   type: ConvenienceFeeType;
   value: number;
   cap: number | null;
+  /** Flutterwave / card “Transaction fee/VAT” passed through to the customer. */
+  paymentMethodFeePercentage?: number;
+  paymentMethodFeeFixed?: number;
 }
 
 /**
@@ -17,6 +20,10 @@ export interface ConvenienceFeeSettings {
 export type WalletTransactionSnapshot = {
   amount: number;
   currency: string;
+  /** Transaction fee/VAT recorded at checkout (payment_metadata.platform_fees). */
+  platformFees: number;
+  /** Converted catalog amount before or equal to the stored wallet amount. */
+  paymentAmount: number | null;
 };
 
 export async function getWalletTransactionsByTransactionId(
@@ -37,15 +44,26 @@ export async function getWalletTransactionsByTransactionId(
     const chunk = ids.slice(i, i + CHUNK_SIZE);
     const { data, error } = await supabase
       .from('wallet_transactions')
-      .select('id, amount, currency')
+      .select('id, amount, currency, payment_metadata')
       .in('id', chunk);
 
     if (error) throw error;
 
     (data || []).forEach((t) => {
+      const meta =
+        t.payment_metadata && typeof t.payment_metadata === 'object'
+          ? (t.payment_metadata as Record<string, unknown>)
+          : {};
+      const platformFees = Number(meta.platform_fees) || 0;
+      const paymentAmount =
+        meta.payment_amount != null && Number.isFinite(Number(meta.payment_amount))
+          ? Number(meta.payment_amount)
+          : null;
       result.set(t.id, {
-        amount: Number(t.amount) || 0,
+        amount: excludeRecordedPlatformFees(Number(t.amount) || 0, platformFees, paymentAmount),
         currency: (t.currency || 'NGN').toUpperCase(),
+        platformFees,
+        paymentAmount,
       });
     });
   }
@@ -63,7 +81,13 @@ export async function getConvenienceFeeSettings(): Promise<ConvenienceFeeSetting
     .from('platform_settings')
     .select('setting_key, setting_value')
     .eq('category', 'payment')
-    .in('setting_key', ['convenience_fee_type', 'convenience_fee_value', 'convenience_fee_cap']);
+    .in('setting_key', [
+      'convenience_fee_type',
+      'convenience_fee_value',
+      'convenience_fee_cap',
+      'flutterwave_fee_percentage',
+      'flutterwave_fee_fixed',
+    ]);
 
   if (error) throw error;
 
@@ -79,6 +103,10 @@ export async function getConvenienceFeeSettings(): Promise<ConvenienceFeeSetting
       'none') as ConvenienceFeeType,
     value: Number(paymentSettingsRows?.find((s) => s.setting_key === 'convenience_fee_value')?.setting_value) || 0,
     cap,
+    paymentMethodFeePercentage:
+      Number(paymentSettingsRows?.find((s) => s.setting_key === 'flutterwave_fee_percentage')?.setting_value) || 0,
+    paymentMethodFeeFixed:
+      Number(paymentSettingsRows?.find((s) => s.setting_key === 'flutterwave_fee_fixed')?.setting_value) || 0,
   };
 }
 
@@ -109,6 +137,92 @@ export function stripConvenienceFeeFromGross(grossAmount: number, settings: Conv
   }
 
   return gross;
+}
+
+/**
+ * Reverse customer-paid Transaction fee/VAT (Flutterwave) plus convenience fee
+ * from a gross charged amount. Fees are both computed from the same base.
+ */
+export function stripPassedThroughFeesFromGross(
+  grossAmount: number,
+  settings: ConvenienceFeeSettings,
+): number {
+  const gross = Number(grossAmount) || 0;
+  if (gross <= 0) return 0;
+
+  const fwPct = Math.max(0, Number(settings.paymentMethodFeePercentage) || 0) / 100;
+  const fwFixed = Math.max(0, Number(settings.paymentMethodFeeFixed) || 0);
+
+  if (fwPct <= 0 && fwFixed <= 0) {
+    return stripConvenienceFeeFromGross(gross, settings);
+  }
+
+  const convType = settings.type;
+  const convValue = Number(settings.value) || 0;
+  const cap = settings.cap != null ? Number(settings.cap) : null;
+  const convRate = convType === 'percentage' && convValue > 0 ? convValue / 100 : 0;
+  const convFixed = convType === 'fixed' ? convValue : 0;
+
+  if (convType === 'percentage' && convRate > 0) {
+    const uncappedBase = Math.max(0, (gross - fwFixed) / (1 + fwPct + convRate));
+    const uncappedConv = uncappedBase * convRate;
+    if (!cap || cap <= 0 || uncappedConv <= cap + 0.0001) {
+      return uncappedBase;
+    }
+    return Math.max(0, (gross - fwFixed - cap) / (1 + fwPct));
+  }
+
+  if (convType === 'fixed') {
+    return Math.max(0, (gross - fwFixed - convFixed) / (1 + fwPct));
+  }
+
+  return Math.max(0, (gross - fwFixed) / (1 + fwPct));
+}
+
+function firstPositiveAmount(...values: number[]): number {
+  for (const value of values) {
+    if (Number.isFinite(value) && value > 0) return value;
+  }
+  return 0;
+}
+
+function matchingWalletAmount(params: {
+  transactionId?: string | null;
+  walletAmount?: number | null;
+  walletCurrency?: string | null;
+  paidCurrency: string;
+}): number | null {
+  if (!params.transactionId || params.walletAmount == null) return null;
+  const amount = Number(params.walletAmount);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const walletCurrency = params.walletCurrency?.toUpperCase();
+  if (walletCurrency && walletCurrency !== params.paidCurrency) return null;
+  return amount;
+}
+
+/** Drop Transaction fee/VAT when the stored paid amount still equals payment_amount. */
+export function excludeRecordedPlatformFees(
+  recordedAmount: number,
+  platformFees?: number | null,
+  paymentAmount?: number | null,
+): number {
+  const amount = Number(recordedAmount) || 0;
+  const fees = Number(platformFees) || 0;
+  if (amount <= 0 || fees <= 0) return amount;
+
+  const catalog = paymentAmount != null ? Number(paymentAmount) : NaN;
+  const alreadyStripped =
+    Number.isFinite(catalog) && catalog > 0 && Math.abs(amount - (catalog - fees)) <= 0.02;
+  if (alreadyStripped) return amount;
+
+  const includesFees =
+    !Number.isFinite(catalog) ||
+    catalog <= 0 ||
+    Math.abs(amount - catalog) <= 0.02 ||
+    Math.abs(amount - (catalog + fees)) <= 0.02;
+
+  if (!includesFees) return amount;
+  return Math.max(0, Math.round((amount - fees) * 100) / 100);
 }
 
 /** Line total from contest vote price or quantity-tier option (listing currency). */
@@ -153,11 +267,11 @@ export function resolveVoteBaseAmount(params: {
       ? netAmount + platformCommission
       : 0;
 
-  const normalizedSettledAmount = stripConvenienceFeeFromGross(
+  const normalizedSettledAmount = stripPassedThroughFeesFromGross(
     settledBaseAmount,
     params.convenienceFeeSettings,
   );
-  const normalizedRecordedAmount = stripConvenienceFeeFromGross(
+  const normalizedRecordedAmount = stripPassedThroughFeesFromGross(
     Number(params.amountPaid) || 0,
     params.convenienceFeeSettings,
   );
@@ -182,13 +296,13 @@ export function resolveVoteBaseAmount(params: {
     walletBase = catalogBase;
   }
 
-  // Cross-currency: prefer vote record amounts (actual charge), not wallet/catalog
+  // Cross-currency: prefer fee-free wallet amount (paid currency), never catalog
   if (crossCurrency) {
-    return (
-      normalizedRecordedAmount ||
-      normalizedSettledAmount ||
-      (walletBase != null ? walletBase : 0) ||
-      (Number(params.amountPaid) || 0)
+    return firstPositiveAmount(
+      walletBase != null ? walletBase : 0,
+      normalizedRecordedAmount,
+      normalizedSettledAmount,
+      Number(params.amountPaid) || 0,
     );
   }
 
@@ -240,7 +354,15 @@ export function resolveVotePaidRevenue(params: {
   const paid = (params.paidCurrency || 'NGN').toUpperCase();
   const listing = (params.listingCurrency || 'NGN').toUpperCase();
 
-  // Paid in a different currency than the contest listing: use amount_paid only
+  const walletAmount = matchingWalletAmount({
+    transactionId: params.transactionId,
+    walletAmount: params.walletAmount,
+    walletCurrency: params.walletCurrency,
+    paidCurrency: paid,
+  });
+
+  // Other currency: wallet.amount is the fee-free paid amount. Do not use
+  // amount_paid (often the charged total including Transaction fee/VAT).
   if (paid !== listing) {
     const netAmount = Number(params.netAmount);
     const platformCommission = Number(params.platformCommission);
@@ -248,29 +370,14 @@ export function resolveVotePaidRevenue(params: {
       Number.isFinite(netAmount) && Number.isFinite(platformCommission)
         ? netAmount + platformCommission
         : 0;
-    const normalizedSettledAmount = stripConvenienceFeeFromGross(
-      settledBaseAmount,
-      params.convenienceFeeSettings,
-    );
-    const normalizedRecordedAmount = stripConvenienceFeeFromGross(
-      Number(params.amountPaid) || 0,
-      params.convenienceFeeSettings,
-    );
 
-    return (
-      normalizedRecordedAmount ??
-      normalizedSettledAmount ??
-      (Number(params.amountPaid) || 0)
+    return firstPositiveAmount(
+      walletAmount ?? 0,
+      stripPassedThroughFeesFromGross(Number(params.amountPaid) || 0, params.convenienceFeeSettings),
+      stripPassedThroughFeesFromGross(settledBaseAmount, params.convenienceFeeSettings),
+      Number(params.amountPaid) || 0,
     );
   }
-
-  const walletCurrency = params.walletCurrency?.toUpperCase();
-  const walletAmount =
-    params.transactionId &&
-    params.walletAmount != null &&
-    (!walletCurrency || walletCurrency === paid)
-      ? Number(params.walletAmount)
-      : null;
 
   return resolveVoteBaseAmount({
     transactionId: params.transactionId,
@@ -305,11 +412,11 @@ export function resolveTicketBaseAmount(params: {
       ? netAmount + platformCommission
       : 0;
 
-  const normalizedSettledAmount = stripConvenienceFeeFromGross(
+  const normalizedSettledAmount = stripPassedThroughFeesFromGross(
     settledBaseAmount,
     params.convenienceFeeSettings
   );
-  const normalizedRecordedAmount = stripConvenienceFeeFromGross(
+  const normalizedRecordedAmount = stripPassedThroughFeesFromGross(
     Number(params.amountPaid) || 0,
     params.convenienceFeeSettings
   );
@@ -335,4 +442,56 @@ export function resolveTicketBaseAmount(params: {
     normalizedRecordedAmount ??
     0
   );
+}
+
+/** Ticket revenue in the currency the buyer paid — excludes Transaction fee/VAT. */
+export function resolveTicketPaidRevenue(params: {
+  paidCurrency: string;
+  listingCurrency: string;
+  transactionId?: string | null;
+  walletAmount?: number | null;
+  walletCurrency?: string | null;
+  amountPaid?: number | null;
+  netAmount?: number | null;
+  platformCommission?: number | null;
+  quantity?: number;
+  ticketPrice?: number | null;
+  convenienceFeeSettings: ConvenienceFeeSettings;
+}): number {
+  const paid = (params.paidCurrency || 'NGN').toUpperCase();
+  const listing = (params.listingCurrency || 'NGN').toUpperCase();
+
+  const walletAmount = matchingWalletAmount({
+    transactionId: params.transactionId,
+    walletAmount: params.walletAmount,
+    walletCurrency: params.walletCurrency,
+    paidCurrency: paid,
+  });
+
+  if (paid !== listing) {
+    const netAmount = Number(params.netAmount);
+    const platformCommission = Number(params.platformCommission);
+    const settledBaseAmount =
+      Number.isFinite(netAmount) && Number.isFinite(platformCommission)
+        ? netAmount + platformCommission
+        : 0;
+
+    return firstPositiveAmount(
+      walletAmount ?? 0,
+      stripPassedThroughFeesFromGross(Number(params.amountPaid) || 0, params.convenienceFeeSettings),
+      stripPassedThroughFeesFromGross(settledBaseAmount, params.convenienceFeeSettings),
+      Number(params.amountPaid) || 0,
+    );
+  }
+
+  return resolveTicketBaseAmount({
+    transactionId: params.transactionId,
+    walletBaseAmount: walletAmount,
+    amountPaid: params.amountPaid,
+    netAmount: params.netAmount,
+    platformCommission: params.platformCommission,
+    quantity: params.quantity,
+    ticketPrice: params.ticketPrice,
+    convenienceFeeSettings: params.convenienceFeeSettings,
+  });
 }

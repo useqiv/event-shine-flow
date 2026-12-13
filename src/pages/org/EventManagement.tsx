@@ -19,6 +19,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import CurrencySelector, { getCurrencySymbol, formatCurrency } from '@/components/ui/currency-selector';
 import { useEvent } from '@/hooks/useEvents';
 import { useUpdateEvent, useCreateTicketType, useEventTicketTypes, useEventTickets, useQRScanLogs, useOrganizationSettings } from '@/hooks/useOrganization';
+import { useEventRevenueByCurrency } from '@/hooks/useEventRevenueByCurrency';
+import MultiCurrencyRevenueSummary from '@/components/org/MultiCurrencyRevenueSummary';
+import {
+  applyCommissionToRevenueByCurrency,
+  getActiveRevenueCurrencies,
+  hasMultipleRevenueCurrencies,
+} from '@/lib/revenueByCurrency';
 import { SocialAutoPostManager } from '@/components/org/SocialAutoPostManager';
 import EntityTransactionHistory from '@/components/org/EntityTransactionHistory';
 import EditTicketTypeDialog from '@/components/org/EditTicketTypeDialog';
@@ -74,6 +81,14 @@ const EventManagement = () => {
 
   const platformTicketCommission = platformSettings?.ticket_commission_percentage || platformSettings?.platform_commission_percentage || 10;
   const ticketCommission = orgApproval?.ticket_commission_rate ?? orgApproval?.special_commission_rate ?? platformTicketCommission;
+  const { grossByCurrency: eventGrossByCurrency } = useEventRevenueByCurrency(id);
+  const netByCurrency = applyCommissionToRevenueByCurrency(eventGrossByCurrency, ticketCommission);
+  const eventCurrency = (event as any)?.currency || 'NGN';
+  const primaryCurrency = getActiveRevenueCurrencies(eventGrossByCurrency, eventCurrency)[0];
+  const totalRevenue = eventGrossByCurrency[primaryCurrency] || 0;
+  const netRevenue = netByCurrency[primaryCurrency] || 0;
+  const multiCurrencyRevenue = hasMultipleRevenueCurrencies(eventGrossByCurrency);
+  const commissionDeducted = totalRevenue - netRevenue;
   const [isAddTicketTypeOpen, setIsAddTicketTypeOpen] = useState(false);
   const [editingTicketType, setEditingTicketType] = useState<any>(null);
   const [newTicketType, setNewTicketType] = useState({
@@ -238,9 +253,6 @@ const EventManagement = () => {
   };
 
   const totalTicketsSold = ticketTypes?.reduce((sum: number, t: any) => sum + (t.quantity_sold || 0), 0) || 0;
-  const totalRevenue = tickets?.reduce((sum: number, t: any) => sum + Number(t.base_amount ?? t.amount_paid ?? 0), 0) || 0;
-  const netRevenue = totalRevenue * (1 - ticketCommission / 100);
-  const commissionDeducted = totalRevenue - netRevenue;
 
   if (isLoading) {
     return (
@@ -330,23 +342,29 @@ const EventManagement = () => {
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="col-span-2 lg:col-span-1">
             <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Revenue</p>
-                  <p className="text-2xl font-bold">{formatCurrency(totalRevenue, (event as any)?.currency || 'NGN')}</p>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <MultiCurrencyRevenueSummary
+                    grossByCurrency={eventGrossByCurrency}
+                    commissionRatePercent={ticketCommission}
+                    listingCurrency={eventCurrency}
+                    size="sm"
+                  />
                 </div>
-                <Banknote className="h-8 w-8 text-muted-foreground" />
+                <Banknote className="h-8 w-8 text-muted-foreground shrink-0" />
               </div>
             </CardContent>
           </Card>
-          <Card className="col-span-2 lg:col-span-1">
+          <Card className="border-green-200 dark:border-green-800 col-span-2 lg:col-span-1">
             <CardContent className="pt-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
-                    <p className="text-sm text-muted-foreground">Net Revenue</p>
+                    <p className="text-sm text-muted-foreground">
+                      {multiCurrencyRevenue ? `Withdraw (${primaryCurrency})` : 'Net Revenue'}
+                    </p>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger>
@@ -354,31 +372,32 @@ const EventManagement = () => {
                         </TooltipTrigger>
                         <TooltipContent>
                           <p className="text-xs">
-                            {ticketCommission}% commission<br/>
-                            Deducted: {formatCurrency(commissionDeducted, (event as any)?.currency || 'NGN')}
+                            {ticketCommission}% commission deducted per currency.
+                            {multiCurrencyRevenue ? ' Use Wallet for other currencies.' : ''}
+                            {commissionDeducted > 0 && !multiCurrencyRevenue
+                              ? ` Deducted: ${formatCurrency(commissionDeducted, primaryCurrency)}`
+                              : ''}
                           </p>
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
                   </div>
-                  <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums break-words">{formatCurrency(netRevenue, (event as any)?.currency || 'NGN')}</p>
+                  {!multiCurrencyRevenue && (
+                    <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums break-words">
+                      {formatCurrency(netRevenue, primaryCurrency)}
+                    </p>
+                  )}
                   {netRevenue > 0 && (
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button size="sm" variant="outline" className="mt-2 w-full sm:w-auto">
-                          <Banknote className="mr-1 h-3 w-3" />
-                          Request Payout
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <EventPayoutRequest
-                          netRevenue={netRevenue}
-                          currency={(event as any)?.currency || 'NGN'}
-                          itemType="event"
-                          itemTitle={event.title}
-                        />
-                      </DialogContent>
-                    </Dialog>
+                    <EventPayoutRequest
+                      mode="dialog"
+                      netRevenue={netRevenue}
+                      currency={primaryCurrency}
+                      itemType="event"
+                      itemTitle={event.title}
+                      triggerVariant="outline"
+                      triggerSize="sm"
+                      triggerClassName="w-full mt-2"
+                    />
                   )}
                 </div>
                 <TrendingUp className="h-8 w-8 shrink-0 text-green-600 dark:text-green-400 hidden sm:block" />
@@ -560,7 +579,7 @@ const EventManagement = () => {
                             <TableCell>{ticket.guest_name || ticket.profiles?.full_name || 'N/A'}</TableCell>
                             <TableCell>{ticket.guest_email || ticket.profiles?.email || 'N/A'}</TableCell>
                             <TableCell>{ticket.ticket_types?.name}</TableCell>
-                            <TableCell>{formatCurrency(Number(ticket.base_amount ?? ticket.amount_paid ?? 0), ticket.ticket_types?.currency || 'NGN')}</TableCell>
+                            <TableCell>{formatCurrency(Number(ticket.base_amount ?? ticket.amount_paid ?? 0), ticket.paid_currency || ticket.ticket_types?.currency || eventCurrency)}</TableCell>
                             <TableCell>{format(new Date(ticket.created_at), 'MMM d, yyyy')}</TableCell>
                             <TableCell>
                               <Badge variant={ticket.status === 'active' ? 'default' : 'secondary'}>
@@ -621,14 +640,14 @@ const EventManagement = () => {
             <EntityTransactionHistory
               entityType="event"
               entityId={id || ''}
-              currency={(event as any)?.currency || 'NGN'}
+              currency={eventCurrency}
             />
           </TabsContent>
 
           <TabsContent value="payout" className="space-y-6">
             <EventPayoutRequest
               netRevenue={netRevenue}
-              currency={(event as any)?.currency || 'NGN'}
+              currency={primaryCurrency}
               itemType="event"
               itemTitle={event.title}
             />

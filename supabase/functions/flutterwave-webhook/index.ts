@@ -1124,7 +1124,18 @@ async function processSuccessfulPayment(paymentData: any) {
   } else if (type === "ticket" && event_id && ticket_type_id) {
     console.log("Recording ticket purchase...");
     const grossAmount = Number(paymentData.amount) || 0;
-    const baseAmount = Number(meta.base_amount ?? walletTx?.amount ?? grossAmount);
+    const ticketCurrency =
+      (typeof meta.payment_currency === "string" && meta.payment_currency) ||
+      paymentData.currency ||
+      (typeof meta.charge_currency === "string" && meta.charge_currency) ||
+      (typeof meta.base_currency === "string" && meta.base_currency) ||
+      "NGN";
+    const baseAmount = Number(
+      meta.payment_amount ??
+        walletTx?.amount ??
+        meta.base_amount ??
+        grossAmount,
+    );
 
     // Check if this is a guest purchase (user_id starts with "guest_" or is not a valid UUID)
     const isGuestPurchase = !user_id || String(user_id).startsWith("guest_");
@@ -1258,7 +1269,7 @@ async function processSuccessfulPayment(paymentData: any) {
         user_email: ticketHolderEmail || customer.email,
         user_name: ticketHolderName || "Valued Customer",
         amount: baseAmount,
-        currency: paymentData.currency || "NGN",
+        currency: ticketCurrency,
         quantity: ticket_quantity || 1,
         payment_method: `${gatewayLabel} (${payment_method.replace(/_/g, " ")})`,
         transaction_ref: paymentData.tx_ref,
@@ -1284,7 +1295,7 @@ async function processSuccessfulPayment(paymentData: any) {
           type: 'ticket',
           organization_id: event.organization_id,
           amount: baseAmount,
-          currency: paymentData.currency || "NGN",
+          currency: ticketCurrency,
           quantity: ticket_quantity || 1,
           event_title: event?.title || "Event",
           ticket_type: ticketType?.name || "General",

@@ -6,9 +6,9 @@ import {
   getBaseAmountsByTransactionId,
   getWalletTransactionsByTransactionId,
   resolveVotePaidRevenue,
+  resolveTicketPaidRevenue,
   getConvenienceFeeSettings,
   stripConvenienceFeeFromGross,
-  type ConvenienceFeeSettings,
 } from '@/lib/baseAmount';
 import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
 import { normalizeRevenueByCurrency } from '@/lib/revenueByCurrency';
@@ -476,28 +476,29 @@ export const useOrganizationStats = () => {
           .select('amount_paid, net_amount, platform_commission, quantity, ticket_type_id, ticket_types(currency, price), transaction_id')
           .in('event_id', eventIds);
 
-        const baseAmountMap = await getBaseAmountsByTransactionId(tickets?.map((t: any) => t.transaction_id) || []);
-        
+        const walletTxMap = await getWalletTransactionsByTransactionId(
+          tickets?.map((t: any) => t.transaction_id) || [],
+        );
+
         tickets?.forEach((t: any) => {
-          const currency = t.ticket_types?.currency || 'USD';
-          const pricePerTicket = Number(t.ticket_types?.price) || 0;
-          const ticketPriceAmount = pricePerTicket > 0 ? pricePerTicket * Number(t.quantity || 0) : undefined;
-          const netAmount = Number(t.net_amount);
-          const platformCommission = Number(t.platform_commission);
-          const settledBaseAmount =
-            Number.isFinite(netAmount) && Number.isFinite(platformCommission)
-              ? netAmount + platformCommission
-              : 0;
-          const normalizedSettledAmount = stripConvenienceFeeFromGross(settledBaseAmount, convenienceFeeSettings);
-          const normalizedRecordedAmount = stripConvenienceFeeFromGross(Number(t.amount_paid) || 0, convenienceFeeSettings);
-          // Never rely on raw amount_paid here since it may include convenience fees.
-          const baseAmount =
-            (baseAmountMap.get(t.transaction_id) ??
-              ticketPriceAmount ??
-              normalizedSettledAmount ??
-              normalizedRecordedAmount ??
-              0);
-          ticketRevenueByCurrency[currency] = (ticketRevenueByCurrency[currency] || 0) + Number(baseAmount || 0);
+          const listingCurrency = (t.ticket_types?.currency || 'NGN').toUpperCase();
+          const walletTx = t.transaction_id ? walletTxMap.get(t.transaction_id) : undefined;
+          const paidCurrency = getPaidTransactionCurrency(walletTx?.currency, listingCurrency);
+          const baseAmount = resolveTicketPaidRevenue({
+            paidCurrency,
+            listingCurrency,
+            transactionId: t.transaction_id,
+            walletAmount: walletTx?.amount,
+            walletCurrency: walletTx?.currency,
+            amountPaid: t.amount_paid,
+            netAmount: t.net_amount,
+            platformCommission: t.platform_commission,
+            quantity: t.quantity,
+            ticketPrice: Number(t.ticket_types?.price) || 0,
+            convenienceFeeSettings,
+          });
+          ticketRevenueByCurrency[paidCurrency] =
+            (ticketRevenueByCurrency[paidCurrency] || 0) + Number(baseAmount || 0);
           ticketsSold += t.quantity;
         });
       }
@@ -1407,14 +1408,15 @@ export const useEventTickets = (eventId: string) => {
       // Fetch tickets with ticket_types
       const { data: tickets, error } = await supabase
         .from('tickets')
-        .select('*, ticket_types(name, price), transaction_id')
+        .select('*, ticket_types(name, price, currency), transaction_id')
         .eq('event_id', eventId)
         .order('created_at', { ascending: false });
       
       if (error) throw error;
       if (!tickets || tickets.length === 0) return [];
 
-      const baseAmountMap = await getBaseAmountsByTransactionId(tickets.map((t: any) => t.transaction_id));
+      const convenienceFeeSettings = await getConvenienceFeeSettings();
+      const walletTxMap = await getWalletTransactionsByTransactionId(tickets.map((t: any) => t.transaction_id));
 
       // Fetch profiles for all user_ids
       const userIds = [...new Set(tickets.map(t => t.user_id))];
@@ -1428,9 +1430,28 @@ export const useEventTickets = (eventId: string) => {
       // Merge profiles into tickets - prioritize guest_name/guest_email from ticket
       return tickets.map(ticket => {
         const profile = profileMap.get(ticket.user_id);
+        const walletTx = (ticket as any).transaction_id
+          ? walletTxMap.get((ticket as any).transaction_id)
+          : undefined;
+        const listingCurrency = ((ticket as any).ticket_types?.currency || 'NGN').toUpperCase();
+        const paidCurrency = getPaidTransactionCurrency(walletTx?.currency, listingCurrency);
+        const baseAmount = resolveTicketPaidRevenue({
+          paidCurrency,
+          listingCurrency,
+          transactionId: (ticket as any).transaction_id,
+          walletAmount: walletTx?.amount,
+          walletCurrency: walletTx?.currency,
+          amountPaid: (ticket as any).amount_paid,
+          netAmount: (ticket as any).net_amount,
+          platformCommission: (ticket as any).platform_commission,
+          quantity: (ticket as any).quantity,
+          ticketPrice: Number((ticket as any).ticket_types?.price) || 0,
+          convenienceFeeSettings,
+        });
         return {
           ...ticket,
-          base_amount: baseAmountMap.get((ticket as any).transaction_id) ?? null,
+          base_amount: baseAmount,
+          paid_currency: paidCurrency,
           profiles: {
             full_name: ticket.guest_name || profile?.full_name || null,
             email: ticket.guest_email || profile?.email || null,

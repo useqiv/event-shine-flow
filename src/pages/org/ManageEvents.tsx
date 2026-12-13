@@ -19,12 +19,11 @@ import {
 import { useOrganizationEvents, useDuplicateEvent, useDeleteEvent } from '@/hooks/useOrganization';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Calendar, PlusCircle, MapPin, Eye, Settings, Banknote, TrendingUp, Info, Copy, Trash2 } from 'lucide-react';
+import { Calendar, PlusCircle, MapPin, Eye, Settings, Copy, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useAuth } from '@/contexts/AuthContext';
-import { formatCurrency } from '@/components/ui/currency-selector';
-import CurrencyDisplay from '@/components/ui/currency-display';
-import { getBaseAmountsByTransactionId } from '@/lib/baseAmount';
+import MultiCurrencyRevenueSummary from '@/components/org/MultiCurrencyRevenueSummary';
+import { useEventsRevenueByCurrency } from '@/hooks/useEventRevenueByCurrency';
 import { fetchPlatformCommissionSettings } from '@/lib/platformCommission';
 
 const ManageEvents = () => {
@@ -37,51 +36,8 @@ const ManageEvents = () => {
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [eventToCopy, setEventToCopy] = useState<any>(null);
 
-  // Fetch ticket revenue per event with currency info
-  const { data: eventRevenues } = useQuery({
-    queryKey: ['event-revenues', user?.id],
-    queryFn: async () => {
-      const { data: eventsData } = await supabase
-        .from('events')
-        .select('id')
-        .eq('organization_id', user!.id);
-
-      const eventIds = eventsData?.map(e => e.id) || [];
-      if (eventIds.length === 0) return {};
-
-      // Fetch tickets with ticket_type to get currency
-      const { data: tickets } = await supabase
-        .from('tickets')
-        .select('event_id, amount_paid, quantity, ticket_type_id, transaction_id')
-        .in('event_id', eventIds);
-
-      // Fetch ticket types to get currencies
-      const ticketTypeIds = [...new Set(tickets?.map(t => t.ticket_type_id) || [])];
-      const { data: ticketTypes } = await supabase
-        .from('ticket_types')
-        .select('id, currency')
-        .in('id', ticketTypeIds);
-
-      const ticketTypeCurrencyMap: Record<string, string> = {};
-      ticketTypes?.forEach(tt => {
-        ticketTypeCurrencyMap[tt.id] = tt.currency || 'USD';
-      });
-
-      const revenues: Record<string, { revenue: number; ticketsSold: number; currency: string }> = {};
-      const baseAmountMap = await getBaseAmountsByTransactionId(tickets?.map((t: any) => t.transaction_id) || []);
-      tickets?.forEach(ticket => {
-        if (!revenues[ticket.event_id]) {
-          revenues[ticket.event_id] = { revenue: 0, ticketsSold: 0, currency: ticketTypeCurrencyMap[ticket.ticket_type_id] || 'USD' };
-        }
-        const baseAmount = baseAmountMap.get((ticket as any).transaction_id) ?? 0;
-        revenues[ticket.event_id].revenue += Number(baseAmount);
-        revenues[ticket.event_id].ticketsSold += ticket.quantity;
-      });
-
-      return revenues;
-    },
-    enabled: !!user,
-  });
+  const eventIds = events?.map((e: { id: string }) => e.id) || [];
+  const { data: eventRevenues } = useEventsRevenueByCurrency(eventIds);
 
   // Fetch commission settings
   const { data: commissionSettings } = useQuery({
@@ -136,11 +92,8 @@ const ManageEvents = () => {
         ) : events && events.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {events.map((event: any) => {
-              const eventData = eventRevenues?.[event.id] || { revenue: 0, ticketsSold: 0, currency: 'NGN' };
-              const totalRevenue = eventData.revenue;
-              const netRevenue = totalRevenue * (1 - ticketCommission / 100);
-              const commissionDeducted = totalRevenue - netRevenue;
-              const eventCurrency = (event as any)?.currency || eventData.currency || 'NGN';
+              const eventData = eventRevenues?.[event.id] || { grossByCurrency: {}, ticketsSold: 0 };
+              const eventCurrency = (event as any)?.currency || 'NGN';
 
               return (
                 <Card key={event.id} className="overflow-hidden">
@@ -176,39 +129,14 @@ const ManageEvents = () => {
                       </div>
                     </div>
 
-                    {/* Revenue Section */}
+                    {/* Revenue Section — per paid currency, excluding Transaction fee/VAT */}
                     <div className="bg-secondary/50 rounded-lg p-3 mb-3 space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-1 text-muted-foreground">
-                          <Banknote className="h-3 w-3" />
-                          <span>Total Revenue</span>
-                        </div>
-                        <span className="font-medium">
-                          <CurrencyDisplay amount={totalRevenue} currency={eventCurrency} size="sm" />
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400">
-                          <TrendingUp className="h-3 w-3" />
-                          <span>Net Revenue</span>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger>
-                                <Info className="h-3 w-3 text-muted-foreground" />
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p className="text-xs">
-                                  {ticketCommission}% commission<br/>
-                                  Deducted: {formatCurrency(commissionDeducted, eventCurrency)}
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
-                        <span className="font-medium text-green-600 dark:text-green-400">
-                          <CurrencyDisplay amount={netRevenue} currency={eventCurrency} size="sm" className="text-green-600 dark:text-green-400" />
-                        </span>
-                      </div>
+                      <MultiCurrencyRevenueSummary
+                        grossByCurrency={eventData.grossByCurrency}
+                        commissionRatePercent={ticketCommission}
+                        listingCurrency={eventCurrency}
+                        size="sm"
+                      />
                       <div className="text-xs text-muted-foreground">
                         {eventData.ticketsSold} tickets sold
                       </div>

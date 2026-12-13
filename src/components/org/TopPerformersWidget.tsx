@@ -11,7 +11,7 @@ import {
   getBaseAmountsByTransactionId,
   getConvenienceFeeSettings,
   getWalletTransactionsByTransactionId,
-  resolveTicketBaseAmount,
+  resolveTicketPaidRevenue,
   resolveVotePaidRevenue,
   stripConvenienceFeeFromGross,
 } from '@/lib/baseAmount';
@@ -159,7 +159,7 @@ const TopPerformersWidget = () => {
 
         const revenueMap: Record<string, { revenue: number; tickets: number; currency: string }> =
           {};
-        const baseAmountMap = await getBaseAmountsByTransactionId(
+        const walletTxMap = await getWalletTransactionsByTransactionId(
           tickets?.map((t) => t.transaction_id) || []
         );
 
@@ -171,12 +171,17 @@ const TopPerformersWidget = () => {
               currency: ticketTypeCurrencyMap[t.ticket_type_id] || 'USD',
             };
           }
-          const walletBaseAmount = t.transaction_id
-            ? baseAmountMap.get(t.transaction_id)
-            : undefined;
-          const baseAmount = resolveTicketBaseAmount({
+          const walletTx = t.transaction_id ? walletTxMap.get(t.transaction_id) : undefined;
+          const listingCurrency = (
+            ticketTypeCurrencyMap[t.ticket_type_id] || 'NGN'
+          ).toUpperCase();
+          const paidCurrency = getPaidTransactionCurrency(walletTx?.currency, listingCurrency);
+          const baseAmount = resolveTicketPaidRevenue({
+            paidCurrency,
+            listingCurrency,
             transactionId: t.transaction_id,
-            walletBaseAmount,
+            walletAmount: walletTx?.amount,
+            walletCurrency: walletTx?.currency,
             amountPaid: t.amount_paid,
             netAmount: t.net_amount,
             platformCommission: t.platform_commission,
@@ -185,6 +190,9 @@ const TopPerformersWidget = () => {
             convenienceFeeSettings,
           });
           revenueMap[t.event_id].revenue += baseAmount;
+          if (paidCurrency) {
+            revenueMap[t.event_id].currency = paidCurrency;
+          }
           revenueMap[t.event_id].tickets += t.quantity;
         });
 

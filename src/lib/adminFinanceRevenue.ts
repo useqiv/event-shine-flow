@@ -3,7 +3,7 @@ import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
 import {
   getConvenienceFeeSettings,
   getWalletTransactionsByTransactionId,
-  resolveTicketBaseAmount,
+  resolveTicketPaidRevenue,
   resolveVotePaidRevenue,
 } from '@/lib/baseAmount';
 import { normalizeRevenueByCurrency } from '@/lib/revenueByCurrency';
@@ -189,11 +189,15 @@ export async function fetchAdminFinanceOverview(options?: {
   });
 
   tickets.forEach((t: any) => {
-    const currency = (t.ticket_types?.currency || 'NGN').toUpperCase();
+    const listingCurrency = (t.ticket_types?.currency || 'NGN').toUpperCase();
     const walletTx = t.transaction_id ? walletTxMap.get(t.transaction_id) : undefined;
-    const baseAmount = resolveTicketBaseAmount({
+    const paidCurrency = getPaidTransactionCurrency(walletTx?.currency, listingCurrency);
+    const baseAmount = resolveTicketPaidRevenue({
+      paidCurrency,
+      listingCurrency,
       transactionId: t.transaction_id,
-      walletBaseAmount: walletTx?.amount,
+      walletAmount: walletTx?.amount,
+      walletCurrency: walletTx?.currency,
       amountPaid: t.amount_paid,
       netAmount: t.net_amount,
       platformCommission: t.platform_commission,
@@ -201,7 +205,7 @@ export async function fetchAdminFinanceOverview(options?: {
       ticketPrice: Number(t.ticket_types?.price) || 0,
       convenienceFeeSettings,
     });
-    addToBucket(byCurrency, currency, 'tickets', Number(baseAmount) || 0);
+    addToBucket(byCurrency, paidCurrency, 'tickets', Number(baseAmount) || 0);
   });
 
   donations.forEach((d: any) => {
