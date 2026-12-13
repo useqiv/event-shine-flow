@@ -28,22 +28,29 @@ export async function getWalletTransactionsByTransactionId(
 
   if (ids.length === 0) return new Map<string, WalletTransactionSnapshot>();
 
-  const { data, error } = await supabase
-    .from('wallet_transactions')
-    .select('id, amount, currency')
-    .in('id', ids);
+  // Chunk `.in()` filters — hundreds of UUIDs blow PostgREST/URL size limits
+  // and cause admin revenue pages to fail with empty results.
+  const CHUNK_SIZE = 100;
+  const result = new Map<string, WalletTransactionSnapshot>();
 
-  if (error) throw error;
+  for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+    const chunk = ids.slice(i, i + CHUNK_SIZE);
+    const { data, error } = await supabase
+      .from('wallet_transactions')
+      .select('id, amount, currency')
+      .in('id', chunk);
 
-  return new Map(
-    (data || []).map((t) => [
-      t.id,
-      {
+    if (error) throw error;
+
+    (data || []).forEach((t) => {
+      result.set(t.id, {
         amount: Number(t.amount) || 0,
         currency: (t.currency || 'NGN').toUpperCase(),
-      },
-    ]),
-  );
+      });
+    });
+  }
+
+  return result;
 }
 
 export async function getBaseAmountsByTransactionId(transactionIds: Array<string | null | undefined>) {

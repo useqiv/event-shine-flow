@@ -1010,43 +1010,51 @@ export const useContactMessages = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('contact_messages')
-        .select(`
-          id,
-          name,
-          email,
-          subject,
-          message,
-          status,
-          created_at,
-          updated_at,
-          contact_message_replies (
-            id,
-            subject,
-            body,
-            admin_id,
-            created_at
-          )
-        `)
+        .select('id, name, email, subject, message, status, created_at, updated_at')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      return (data || []).map((row) => {
-        const replies = [...(row.contact_message_replies || [])].sort(
-          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-        );
-        return {
-          id: row.id,
-          name: row.name,
-          email: row.email,
-          subject: row.subject,
-          message: row.message,
-          status: row.status as ContactMessageRow['status'],
-          created_at: row.created_at,
-          updated_at: row.updated_at,
-          replies,
-        } satisfies ContactMessageRow;
-      });
+      const messageIds = (data || []).map((row) => row.id);
+      let repliesByMessage = new Map<
+        string,
+        ContactMessageRow['replies']
+      >();
+
+      if (messageIds.length > 0) {
+        const { data: replies, error: repliesError } = await supabase
+          .from('contact_message_replies')
+          .select('id, contact_message_id, subject, body, admin_id, created_at')
+          .in('contact_message_id', messageIds)
+          .order('created_at', { ascending: false });
+
+        if (repliesError) throw repliesError;
+
+        repliesByMessage = (replies || []).reduce((map, reply) => {
+          const list = map.get(reply.contact_message_id) || [];
+          list.push({
+            id: reply.id,
+            subject: reply.subject,
+            body: reply.body,
+            admin_id: reply.admin_id,
+            created_at: reply.created_at,
+          });
+          map.set(reply.contact_message_id, list);
+          return map;
+        }, new Map<string, ContactMessageRow['replies']>());
+      }
+
+      return (data || []).map((row) => ({
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        subject: row.subject,
+        message: row.message,
+        status: row.status as ContactMessageRow['status'],
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        replies: repliesByMessage.get(row.id) || [],
+      })) satisfies ContactMessageRow[];
     },
     enabled: !!user,
   });

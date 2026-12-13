@@ -54,7 +54,7 @@ const AdminOrgReports: React.FC = () => {
   const [generatingReport, setGeneratingReport] = useState<string | null>(null);
 
   // Fetch all organizations with their revenue data
-  const { data: organizations, isLoading } = useQuery({
+  const { data: organizations, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-org-reports'],
     queryFn: async () => {
       // Get all organizations
@@ -66,36 +66,50 @@ const AdminOrgReports: React.FC = () => {
       if (orgsError) throw orgsError;
 
       const orgIds = orgs?.map(o => o.user_id) || [];
+      if (orgIds.length === 0) return [];
 
       // Get profiles
-      const { data: profiles } = await supabase
+      const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('id, full_name, email, created_at')
         .in('id', orgIds);
+      if (profilesError) throw profilesError;
 
       // Get all votes for these orgs
-      const { data: contests } = await supabase
+      const { data: contests, error: contestsError } = await supabase
         .from('contests')
         .select('id, organization_id, vote_price')
         .in('organization_id', orgIds);
+      if (contestsError) throw contestsError;
 
       const contestIds = contests?.map(c => c.id) || [];
-      
-      const { data: votes } = await supabase
-        .from('votes')
-        .select('contest_id, quantity, transaction_id')
-        .in('contest_id', contestIds);
 
-      const voteBaseAmountMap = await getBaseAmountsByTransactionId(
-        votes?.map((v: any) => v.transaction_id) || []
-      );
-      const { data: voteOptions } =
+      const { data: votes, error: votesError } =
+        contestIds.length > 0
+          ? await supabase
+              .from('votes')
+              .select('contest_id, quantity, transaction_id')
+              .in('contest_id', contestIds)
+          : { data: [] as any[], error: null };
+      if (votesError) throw votesError;
+
+      let voteBaseAmountMap = new Map<string, number>();
+      try {
+        voteBaseAmountMap = await getBaseAmountsByTransactionId(
+          votes?.map((v: any) => v.transaction_id) || []
+        );
+      } catch (baseAmountError) {
+        console.error('Failed to load vote base amounts for org reports:', baseAmountError);
+      }
+
+      const { data: voteOptions, error: voteOptionsError } =
         contestIds.length > 0
           ? await supabase
               .from('contest_vote_options')
               .select('contest_id, vote_quantity, price')
               .in('contest_id', contestIds)
-          : { data: [] as any[] };
+          : { data: [] as any[], error: null };
+      if (voteOptionsError) throw voteOptionsError;
 
       const voteOptionPriceMap = new Map<string, number>();
       voteOptions?.forEach((option: any) => {
@@ -106,21 +120,31 @@ const AdminOrgReports: React.FC = () => {
       });
 
       // Get all tickets for these orgs
-      const { data: events } = await supabase
+      const { data: events, error: eventsError } = await supabase
         .from('events')
         .select('id, organization_id')
         .in('organization_id', orgIds);
+      if (eventsError) throw eventsError;
 
       const eventIds = events?.map(e => e.id) || [];
-      
-      const { data: tickets } = await supabase
-        .from('tickets')
-        .select('event_id, quantity, transaction_id, ticket_type_id')
-        .in('event_id', eventIds);
 
-      const ticketBaseAmountMap = await getBaseAmountsByTransactionId(
-        tickets?.map((t: any) => t.transaction_id) || []
-      );
+      const { data: tickets, error: ticketsError } =
+        eventIds.length > 0
+          ? await supabase
+              .from('tickets')
+              .select('event_id, quantity, transaction_id, ticket_type_id')
+              .in('event_id', eventIds)
+          : { data: [] as any[], error: null };
+      if (ticketsError) throw ticketsError;
+
+      let ticketBaseAmountMap = new Map<string, number>();
+      try {
+        ticketBaseAmountMap = await getBaseAmountsByTransactionId(
+          tickets?.map((t: any) => t.transaction_id) || []
+        );
+      } catch (baseAmountError) {
+        console.error('Failed to load ticket base amounts for org reports:', baseAmountError);
+      }
       const ticketTypeIds = Array.from(
         new Set((tickets || []).map((t: any) => t.ticket_type_id).filter((id: any) => !!id))
       );
@@ -138,19 +162,21 @@ const AdminOrgReports: React.FC = () => {
       });
 
       // Get payouts
-      const { data: payouts } = await supabase
+      const { data: payouts, error: payoutsError } = await supabase
         .from('payouts')
         .select('organization_id, amount, status, created_at')
         .in('organization_id', orgIds);
+      if (payoutsError) throw payoutsError;
 
       // Get commission settings (platform default)
       const commissionSettings = await fetchPlatformCommissionSettings();
 
       // Get org-specific commission rates
-      const { data: orgApprovals } = await supabase
+      const { data: orgApprovals, error: approvalsError } = await supabase
         .from('organization_approvals')
         .select('organization_id, vote_commission_rate, ticket_commission_rate, special_commission_rate')
         .in('organization_id', orgIds);
+      if (approvalsError) throw approvalsError;
 
       // Calculate revenue for each org
       const orgData: OrgRevenueData[] = profiles?.map(profile => {
@@ -303,6 +329,27 @@ const AdminOrgReports: React.FC = () => {
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-32" />)}
           </div>
           <Skeleton className="h-[400px]" />
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AdminLayout>
+        <div className="space-y-4">
+          <h1 className="text-xl sm:text-2xl font-bold">Organization Revenue Reports</h1>
+          <Card>
+            <CardContent className="py-10 text-center space-y-3">
+              <p className="text-muted-foreground">
+                Failed to load organization revenue data
+                {error instanceof Error ? `: ${error.message}` : '.'}
+              </p>
+              <Button variant="outline" onClick={() => refetch()}>
+                Try again
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </AdminLayout>
     );

@@ -33,7 +33,7 @@ const statusBadge = (status: string) => {
 };
 
 const AdminContactMessages: React.FC = () => {
-  const { data: messages, isLoading } = useContactMessages();
+  const { data: messages, isLoading, isError, error, refetch } = useContactMessages();
   const replyMutation = useReplyToContactMessage();
   const updateStatus = useUpdateContactMessageStatus();
 
@@ -109,7 +109,10 @@ const AdminContactMessages: React.FC = () => {
         </Card>
       ))}
       {items.length === 0 && (
-        <div className="text-center text-muted-foreground py-12">No messages</div>
+        <div className="text-center text-muted-foreground py-12 space-y-1">
+          <p>No messages in this tab</p>
+          <p className="text-xs">New contact form submissions appear here automatically.</p>
+        </div>
       )}
     </div>
   );
@@ -120,6 +123,27 @@ const AdminContactMessages: React.FC = () => {
         <div className="space-y-6">
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-64 w-full" />
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AdminLayout>
+        <div className="space-y-4">
+          <h1 className="text-xl sm:text-2xl font-bold">Contact Messages</h1>
+          <Card>
+            <CardContent className="py-10 text-center space-y-3">
+              <p className="text-muted-foreground">
+                Failed to load contact messages
+                {error instanceof Error ? `: ${error.message}` : '.'}
+              </p>
+              <Button variant="outline" onClick={() => refetch()}>
+                Try again
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </AdminLayout>
     );
