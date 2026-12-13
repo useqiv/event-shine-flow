@@ -34,7 +34,8 @@ import {
   GitCompare,
   History,
   BookOpen,
-  Vote
+  Vote,
+  Mail
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAdminRealtime } from '@/hooks/useAdminRealtime';
@@ -79,6 +80,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     { path: '/admin/contests', label: 'Contests', icon: Trophy },
     { path: '/admin/events', label: 'Events', icon: Calendar },
     { path: '/admin/blog', label: 'Blog Posts', icon: BookOpen },
+    { path: '/admin/contact-messages', label: 'Contact Messages', icon: Mail },
     { path: '/admin/payments', label: 'Payment History', icon: Wallet },
     { path: '/admin/analytics', label: 'Payment Analytics', icon: PieChart },
     { path: '/admin/refunds', label: 'Refund Management', icon: RotateCcw },

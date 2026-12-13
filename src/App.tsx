@@ -122,6 +122,7 @@ import AdminActivityLog from "./pages/admin/AdminActivityLog";
 import AdminSystemHealth from "./pages/admin/AdminSystemHealth";
 import AdminOrgReports from "./pages/admin/AdminOrgReports";
 import AdminBlog from "./pages/admin/AdminBlog";
+import AdminContactMessages from "./pages/admin/AdminContactMessages";
 
 // Influencer Dashboard Pages
 import InfluencerDashboard from "./pages/influencer/InfluencerDashboard";
@@ -359,6 +360,7 @@ const AppRoutes = () => (
         <Route path="/admin/system-health" element={<ProtectedRoute><AdminSystemHealth /></ProtectedRoute>} />
         <Route path="/admin/org-reports" element={<ProtectedRoute><AdminOrgReports /></ProtectedRoute>} />
         <Route path="/admin/blog" element={<ProtectedRoute><AdminBlog /></ProtectedRoute>} />
+        <Route path="/admin/contact-messages" element={<ProtectedRoute><AdminContactMessages /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
         
         {/* Influencer Dashboard Routes */}

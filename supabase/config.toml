@@ -101,3 +101,9 @@ verify_jwt = false
 
 [functions.send-org-broadcast-email]
 verify_jwt = false
+
+[functions.send-contact-form]
+verify_jwt = false
+
+[functions.send-contact-reply]
+verify_jwt = false

@@ -983,3 +983,131 @@ export const useSendOrgBroadcastEmail = () => {
     },
   });
 };
+
+export type ContactMessageRow = {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: 'new' | 'replied' | 'archived';
+  created_at: string;
+  updated_at: string;
+  replies: Array<{
+    id: string;
+    subject: string;
+    body: string;
+    admin_id: string;
+    created_at: string;
+  }>;
+};
+
+export const useContactMessages = () => {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ['admin-contact-messages'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('contact_messages')
+        .select(`
+          id,
+          name,
+          email,
+          subject,
+          message,
+          status,
+          created_at,
+          updated_at,
+          contact_message_replies (
+            id,
+            subject,
+            body,
+            admin_id,
+            created_at
+          )
+        `)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      return (data || []).map((row) => {
+        const replies = [...(row.contact_message_replies || [])].sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        );
+        return {
+          id: row.id,
+          name: row.name,
+          email: row.email,
+          subject: row.subject,
+          message: row.message,
+          status: row.status as ContactMessageRow['status'],
+          created_at: row.created_at,
+          updated_at: row.updated_at,
+          replies,
+        } satisfies ContactMessageRow;
+      });
+    },
+    enabled: !!user,
+  });
+};
+
+export const useReplyToContactMessage = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      contactMessageId,
+      subject,
+      body,
+    }: {
+      contactMessageId: string;
+      subject: string;
+      body: string;
+    }) => {
+      const { data, error } = await supabase.functions.invoke('send-contact-reply', {
+        body: { contactMessageId, subject, body },
+      });
+
+      const response = data as { error?: string; success?: boolean; emailedTo?: string } | null;
+      if (response?.error) throw new Error(response.error);
+      if (error) throw error;
+      return response as { success: boolean; emailedTo: string };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-contact-messages'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-activity-logs'] });
+      toast.success(`Reply sent to ${data.emailedTo}`);
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || 'Failed to send reply');
+    },
+  });
+};
+
+export const useUpdateContactMessageStatus = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      messageId,
+      status,
+    }: {
+      messageId: string;
+      status: 'new' | 'replied' | 'archived';
+    }) => {
+      const { error } = await supabase
+        .from('contact_messages')
+        .update({ status })
+        .eq('id', messageId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-contact-messages'] });
+      toast.success('Message updated');
+    },
+    onError: () => {
+      toast.error('Failed to update message');
+    },
+  });
+};

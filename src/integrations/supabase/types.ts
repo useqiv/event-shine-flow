@@ -340,6 +340,74 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_message_replies: {
+        Row: {
+          admin_id: string
+          body: string
+          contact_message_id: string
+          created_at: string
+          id: string
+          subject: string
+        }
+        Insert: {
+          admin_id: string
+          body: string
+          contact_message_id: string
+          created_at?: string
+          id?: string
+          subject: string
+        }
+        Update: {
+          admin_id?: string
+          body?: string
+          contact_message_id?: string
+          created_at?: string
+          id?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_message_replies_contact_message_id_fkey"
+            columns: ["contact_message_id"]
+            isOneToOne: false
+            referencedRelation: "contact_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       content_moderation: {
         Row: {
           content_type: string

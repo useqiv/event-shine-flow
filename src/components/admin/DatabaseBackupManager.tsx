@@ -73,6 +73,8 @@ const ALL_TABLES: TableInfo[] = [
   { name: 'platform_settings', label: 'Platform Settings', category: 'system' },
   { name: 'support_tickets', label: 'Support Tickets', category: 'system' },
   { name: 'support_ticket_messages', label: 'Support Messages', category: 'system' },
+  { name: 'contact_messages', label: 'Contact Messages', category: 'system' },
+  { name: 'contact_message_replies', label: 'Contact Replies', category: 'system' },
   { name: 'team_members', label: 'Team Members', category: 'system' },
   { name: 'influencer_links', label: 'Influencer Links', category: 'system' },
   { name: 'influencer_clicks', label: 'Influencer Clicks', category: 'system' },
