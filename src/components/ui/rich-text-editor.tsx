@@ -6,6 +6,7 @@ import {
   compressImage,
   getCompressedExtension,
   BLOG_IMAGE_COMPRESS_OPTIONS,
+  PUBLIC_IMAGE_CACHE_CONTROL,
 } from '@/lib/imageCompression';
 import { toast } from 'sonner';
 import {
@@ -133,7 +134,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       const { error: uploadError } = await supabase.storage
         .from('blog-images')
         .upload(fileName, compressedBlob, {
-          cacheControl: '3600',
+          cacheControl: PUBLIC_IMAGE_CACHE_CONTROL,
           upsert: false,
           contentType: compressedBlob.type || file.type,
         });

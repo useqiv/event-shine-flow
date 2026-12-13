@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { User, Mail, Phone, Lock, Camera, Loader2, Globe, Shield, CheckCircle, XCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { PUBLIC_IMAGE_CACHE_CONTROL } from '@/lib/imageCompression';
 import CurrencyPreferenceSelector from '@/components/ui/currency-preference-selector';
 import { TwoFactorSetup } from '@/components/auth/TwoFactorSetup';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -114,7 +115,7 @@ const Profile = () => {
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, file, { upsert: true, cacheControl: PUBLIC_IMAGE_CACHE_CONTROL });
 
       if (uploadError) throw uploadError;
 

@@ -10,6 +10,7 @@ import {
   compressImage,
   getCompressedExtension,
   CONTESTANT_IMAGE_COMPRESS_OPTIONS,
+  PUBLIC_IMAGE_CACHE_CONTROL,
   type CompressImageOptions,
 } from '@/lib/imageCompression';
 
@@ -74,7 +75,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       const { error: uploadError } = await supabase.storage
         .from(bucket)
         .upload(fileName, compressedBlob, {
-          cacheControl: '3600',
+          cacheControl: PUBLIC_IMAGE_CACHE_CONTROL,
           upsert: false,
           contentType: compressedBlob.type || file.type,
         });

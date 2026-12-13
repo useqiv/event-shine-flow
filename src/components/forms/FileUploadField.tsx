@@ -3,7 +3,7 @@ import { Upload, X, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { compressImage, getCompressedExtension } from '@/lib/imageCompression';
+import { compressImage, getCompressedExtension, PUBLIC_IMAGE_CACHE_CONTROL } from '@/lib/imageCompression';
 
 interface FileUploadFieldProps {
   fieldId: string;
@@ -56,7 +56,7 @@ export const FileUploadField = ({
       const { data, error: uploadError } = await supabase.storage
         .from('form-uploads')
         .upload(fileName, uploadFile, { 
-          cacheControl: '3600',
+          cacheControl: PUBLIC_IMAGE_CACHE_CONTROL,
           upsert: true,
           contentType: uploadFile.type,
         });

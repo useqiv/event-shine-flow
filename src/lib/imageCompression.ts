@@ -23,15 +23,26 @@ export const BLOG_IMAGE_COMPRESS_OPTIONS: CompressImageOptions = {
   minDimension: 800,
 };
 
-/** Contestant portraits: shrink oversized photos, keep them looking sharp. */
+/**
+ * Contestant portraits are shown on voting grids at card size, but the same
+ * file is also the detail photo. Cap long-edge at 1400px and about 160KB
+ * while keeping a high quality floor so the portrait still looks sharp.
+ * Files already under 180KB are stored as uploaded.
+ */
 export const CONTESTANT_IMAGE_COMPRESS_OPTIONS: CompressImageOptions = {
-  targetSizeKB: 600,
-  skipIfUnderKB: 700,
-  initialQuality: 0.9,
-  minQuality: 0.85,
-  maxDimension: 1600,
-  minDimension: 800,
+  targetSizeKB: 160,
+  skipIfUnderKB: 180,
+  initialQuality: 0.88,
+  minQuality: 0.82,
+  maxDimension: 1400,
+  minDimension: 960,
 };
+
+/**
+ * Seconds. Upload names are unique and the file at that path is never replaced,
+ * so browsers can keep it for a year instead of re-downloading after an hour.
+ */
+export const PUBLIC_IMAGE_CACHE_CONTROL = '31536000';
 
 const DEFAULT_OPTIONS: Required<CompressImageOptions> = {
   targetSizeKB: 600,
