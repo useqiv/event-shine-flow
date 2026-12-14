@@ -499,8 +499,8 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
               All {entityLabel.toLowerCase()} transactions for this {entityType}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
-            {entityType !== 'contest' && (
+          {entityType !== 'contest' && (
+            <div className="flex items-center gap-2">
               <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v as StatusFilter); setPage(1); }}>
                 <SelectTrigger className="w-[150px]">
                   <Filter className="h-4 w-4 mr-2" />
@@ -514,12 +514,12 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
                   <SelectItem value="cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
-            )}
-            <Button variant="outline" size="sm" onClick={handleExport} disabled={!transactions.length}>
-              <Download className="h-4 w-4 mr-2" />
-              Export
-            </Button>
-          </div>
+              <Button variant="outline" size="sm" onClick={handleExport} disabled={!transactions.length}>
+                <Download className="h-4 w-4 mr-2" />
+                Export
+              </Button>
+            </div>
+          )}
         </div>
       </CardHeader>
       <CardContent>
