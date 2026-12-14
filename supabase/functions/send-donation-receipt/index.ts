@@ -129,8 +129,23 @@ const handler = async (req: Request): Promise<Response> => {
           </tr>
 
           <tr>
-            <td style="padding-top: 24px;">
-              <p style="margin: 0; font-size: 13px; color: #6b7280; line-height: 1.6;">
+            <td style="padding: 16px 0; text-align: center;">
+              <p style="margin: 0 0 4px; font-size: 12px; color: #6b7280;">Reference</p>
+              <p style="margin: 0; font-size: 13px; font-family: monospace; color: #111827; word-break: break-all;">${donationId}</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 8px 0 20px;">
+              <a href="https://airaplay.com/" target="_blank" rel="noopener noreferrer" style="display: block; text-decoration: none;">
+                <img src="https://useqiv.com/email/airaplay-promo.jpg" alt="Airaplay — Discover African Music. Feel the Music. Live the Culture." width="560" height="263" style="display: block; width: 100%; max-width: 560px; height: auto; border: 0; border-radius: 8px;" />
+              </a>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
+              <p style="margin: 0; font-size: 13px; color: #6b7280; line-height: 1.6; text-align: center;">
                 You'll receive updates about the campaign's progress. Questions? <a href="mailto:support@useqiv.com" style="color: #6b7280;">support@useqiv.com</a>
               </p>
             </td>

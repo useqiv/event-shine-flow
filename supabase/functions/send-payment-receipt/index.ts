@@ -60,10 +60,23 @@ const sendZeptoEmail = async (to: string, toName: string, subject: string, html:
   return data;
 };
 
+const AIRAPLAY_PROMO_URL = "https://useqiv.com/email/airaplay-promo.jpg";
+const AIRAPLAY_LINK = "https://airaplay.com/";
+
+const airaplayPromoBlock = `
+          <tr>
+            <td style="padding: 8px 0 20px;">
+              <a href="${AIRAPLAY_LINK}" target="_blank" rel="noopener noreferrer" style="display: block; text-decoration: none;">
+                <img src="${AIRAPLAY_PROMO_URL}" alt="Airaplay — Discover African Music. Feel the Music. Live the Culture." width="560" height="263" style="display: block; width: 100%; max-width: 560px; height: auto; border: 0; border-radius: 8px;" />
+              </a>
+            </td>
+          </tr>
+`;
+
 const buildRow = (label: string, value: string, bold = false) =>
   `<tr><td style="padding: 8px 0; color: #6b7280; font-size: 14px;">${label}</td><td style="padding: 8px 0; color: #111827; font-size: ${bold ? '18px' : '14px'}; text-align: right; font-weight: ${bold ? '700' : '500'};">${value}</td></tr>`;
 
-const wrapReceipt = (label: string, greeting: string, rows: string, refId: string, footerNote: string) => `
+const wrapReceipt = (label: string, greeting: string, rows: string, refId: string, footerNote = '') => `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -105,10 +118,11 @@ const wrapReceipt = (label: string, greeting: string, rows: string, refId: strin
               <p style="margin: 0; font-size: 13px; font-family: monospace; color: #111827; word-break: break-all;">${refId}</p>
             </td>
           </tr>
+          ${airaplayPromoBlock}
           <tr>
             <td style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
               <p style="margin: 0; font-size: 13px; color: #9ca3af; text-align: center; line-height: 1.5;">
-                ${footerNote}<br>
+                ${footerNote ? `${footerNote}<br>` : ''}
                 <a href="mailto:support@useqiv.com" style="color: #6b7280; text-decoration: none;">support@useqiv.com</a> · © ${new Date().getFullYear()} Useqiv
               </p>
             </td>
@@ -130,8 +144,7 @@ const generateVoteReceiptHtml = (data: ReceiptRequest) => {
     buildRow('Votes', String(data.quantity || 1)) +
     buildRow('Payment', data.payment_method) +
     buildRow('Total', `${data.currency} ${data.amount.toLocaleString()}`, true),
-    data.transaction_ref,
-    'Thank you for supporting your favorite contestant.'
+    data.transaction_ref
   );
 };
 
