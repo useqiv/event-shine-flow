@@ -10,6 +10,29 @@ type TicketLookupRequest = {
   tx_ref: string;
 };
 
+function resolveGatewayLabel(
+  paymentMetadata: Record<string, unknown>,
+  paymentMethod?: string | null,
+): string {
+  const fromMeta = paymentMetadata.gateway;
+  if (typeof fromMeta === "string" && fromMeta.trim()) {
+    const normalized = fromMeta.trim().toLowerCase();
+    if (normalized === "bachs") return "Bachs";
+    if (normalized === "flutterwave") return "Flutterwave";
+    return fromMeta.trim();
+  }
+
+  if (typeof paymentMethod === "string" && paymentMethod.trim()) {
+    const method = paymentMethod.trim().toLowerCase();
+    if (method.startsWith("bachs")) return "Bachs";
+    if (method.startsWith("flutterwave")) return "Flutterwave";
+    const beforeParen = paymentMethod.split("(")[0]?.trim();
+    if (beforeParen) return beforeParen;
+  }
+
+  return "Payment";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -30,7 +53,7 @@ serve(async (req) => {
     const { data: walletTx, error: walletTxError } = await supabase
       .from("wallet_transactions")
       .select(
-        "id, status, amount, currency, reference_id, gateway_transaction_id, gateway_provider_reference",
+        "id, status, amount, currency, reference_id, gateway_transaction_id, gateway_provider_reference, payment_metadata",
       )
       .eq("reference_id", tx_ref)
       .maybeSingle();
@@ -51,6 +74,7 @@ serve(async (req) => {
         guest_name,
         guest_email,
         quantity,
+        payment_method,
         payment_reference_id,
         event:events(title, venue, event_date),
         ticket_type:ticket_types(name)
@@ -72,6 +96,12 @@ serve(async (req) => {
       });
     }
 
+    const meta =
+      walletTx?.payment_metadata && typeof walletTx.payment_metadata === "object"
+        ? (walletTx.payment_metadata as Record<string, unknown>)
+        : {};
+    const gatewayLabel = resolveGatewayLabel(meta, ticket?.payment_method);
+
     return new Response(
       JSON.stringify({
         data: ticket,
@@ -81,6 +111,7 @@ serve(async (req) => {
           ticket?.payment_reference_id || walletTx?.reference_id || tx_ref,
         gateway_transaction_id: walletTx?.gateway_transaction_id ?? null,
         gateway_provider_reference: walletTx?.gateway_provider_reference ?? null,
+        gateway_label: gatewayLabel,
       }),
       {
         status: 200,

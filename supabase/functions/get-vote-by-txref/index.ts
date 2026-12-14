@@ -10,6 +10,29 @@ type VoteLookupRequest = {
   tx_ref: string;
 };
 
+function resolveGatewayLabel(
+  paymentMetadata: Record<string, unknown>,
+  paymentMethod?: string | null,
+): string {
+  const fromMeta = paymentMetadata.gateway;
+  if (typeof fromMeta === "string" && fromMeta.trim()) {
+    const normalized = fromMeta.trim().toLowerCase();
+    if (normalized === "bachs") return "Bachs";
+    if (normalized === "flutterwave") return "Flutterwave";
+    return fromMeta.trim();
+  }
+
+  if (typeof paymentMethod === "string" && paymentMethod.trim()) {
+    const method = paymentMethod.trim().toLowerCase();
+    if (method.startsWith("bachs")) return "Bachs";
+    if (method.startsWith("flutterwave")) return "Flutterwave";
+    const beforeParen = paymentMethod.split("(")[0]?.trim();
+    if (beforeParen) return beforeParen;
+  }
+
+  return "Payment";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -57,6 +80,7 @@ serve(async (req) => {
         quantity,
         amount_paid,
         currency,
+        payment_method,
         payment_reference_id,
         guest_name,
         guest_email,
@@ -80,6 +104,7 @@ serve(async (req) => {
         ? (walletTx.payment_metadata as Record<string, unknown>)
         : {};
     const votesSkipped = meta.votes_skipped === true;
+    const gatewayLabel = resolveGatewayLabel(meta, vote?.payment_method);
 
     return new Response(
       JSON.stringify({
@@ -95,6 +120,7 @@ serve(async (req) => {
           vote?.payment_reference_id || walletTx.reference_id || tx_ref,
         gateway_transaction_id: walletTx.gateway_transaction_id,
         gateway_provider_reference: walletTx.gateway_provider_reference,
+        gateway_label: gatewayLabel,
       }),
       {
         status: 200,

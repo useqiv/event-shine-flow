@@ -31,6 +31,7 @@ const PaymentCallback = () => {
     transaction_reference?: string;
     gateway_transaction_id?: string;
     gateway_provider_reference?: string;
+    gateway_label?: string;
   } | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   
@@ -62,6 +63,7 @@ const PaymentCallback = () => {
         transaction_reference?: string;
         gateway_transaction_id?: string;
         gateway_provider_reference?: string;
+        gateway_label?: string;
       } | null;
       const hasVote = Boolean(payload?.data);
       const votesSkipped = payload?.votes_skipped === true || payload?.payment_status === 'fulfilled_no_vote';
@@ -71,6 +73,7 @@ const PaymentCallback = () => {
         transaction_reference: payload?.transaction_reference || transactionRef,
         gateway_transaction_id: payload?.gateway_transaction_id,
         gateway_provider_reference: payload?.gateway_provider_reference,
+        gateway_label: payload?.gateway_label,
       });
 
       return {
@@ -186,6 +189,7 @@ const PaymentCallback = () => {
         transaction_reference?: string;
         gateway_transaction_id?: string;
         gateway_provider_reference?: string;
+        gateway_label?: string;
       } | null;
 
       const ticket = payload?.data;
@@ -202,6 +206,7 @@ const PaymentCallback = () => {
         transaction_reference: payload?.transaction_reference || transactionRef,
         gateway_transaction_id: payload?.gateway_transaction_id,
         gateway_provider_reference: payload?.gateway_provider_reference,
+        gateway_label: payload?.gateway_label,
       });
 
       if (!hasTicket && payload?.payment_status === 'pending') {
@@ -494,7 +499,11 @@ const PaymentCallback = () => {
               </div>
               {paymentRefs?.gateway_transaction_id && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Payment ID (Flutterwave)</p>
+                  <p className="text-xs text-muted-foreground">
+                    {paymentRefs.gateway_label
+                      ? `Payment ID (${paymentRefs.gateway_label})`
+                      : 'Payment ID'}
+                  </p>
                   <p className="font-mono text-sm break-all">{paymentRefs.gateway_transaction_id}</p>
                 </div>
               )}
