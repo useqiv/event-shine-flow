@@ -74,6 +74,7 @@ const ContestLiveVoting = () => {
   const logoUrl = (contest as any)?.brand_logo_url as string | undefined;
   const voteDisplayMode = normalizeVoteDisplayMode((contest as any)?.vote_display_mode);
   const isLiveVotingEnabled = Boolean((contest as any)?.is_live_voting);
+  const showContestantVotes = Boolean((contest as any)?.live_voting_show_votes);
   const pageTitle = contest?.title ? `${contest.title} · Live` : 'Live Voting';
 
   if (contestLoading || contestantsLoading) {
@@ -200,7 +201,7 @@ const ContestLiveVoting = () => {
           primaryColor={primaryColor}
           secondaryColor={secondaryColor}
           showLiveBadge={false}
-          hideVotes
+          hideVotes={!showContestantVotes}
         />
       </div>
     </div>

@@ -725,6 +725,7 @@ export type Database = {
           is_featured: boolean
           is_free_voting: boolean
           is_live_voting: boolean
+          live_voting_show_votes: boolean
           mobile_image_url: string | null
           organization_id: string | null
           record_votes_after_payment: boolean
@@ -758,6 +759,7 @@ export type Database = {
           is_featured?: boolean
           is_free_voting?: boolean
           is_live_voting?: boolean
+          live_voting_show_votes?: boolean
           mobile_image_url?: string | null
           organization_id?: string | null
           record_votes_after_payment?: boolean
@@ -791,6 +793,7 @@ export type Database = {
           is_featured?: boolean
           is_free_voting?: boolean
           is_live_voting?: boolean
+          live_voting_show_votes?: boolean
           mobile_image_url?: string | null
           organization_id?: string | null
           record_votes_after_payment?: boolean

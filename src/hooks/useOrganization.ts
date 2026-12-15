@@ -777,6 +777,7 @@ export const useCreateContest = () => {
       brand_logo_url?: string;
       contest_type?: 'single' | 'category';
       is_live_voting?: boolean;
+      live_voting_show_votes?: boolean;
       vote_display_mode?: 'count' | 'progress_bar';
       is_free_voting?: boolean;
     }) => {

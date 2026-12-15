@@ -267,6 +267,7 @@ const ContestManagement = () => {
     brand_secondary_color: '#f97316',
     brand_logo_url: '',
     is_live_voting: false,
+    live_voting_show_votes: false,
     vote_display_mode: 'count' as VoteDisplayMode,
     stream_url: '',
     stream_platform: 'youtube' as 'youtube' | 'twitch' | 'custom',
@@ -310,6 +311,7 @@ const ContestManagement = () => {
         brand_secondary_color: (contest as any).brand_secondary_color || '#f97316',
         brand_logo_url: (contest as any).brand_logo_url || '',
         is_live_voting: (contest as any).is_live_voting || false,
+        live_voting_show_votes: Boolean((contest as any).live_voting_show_votes),
         vote_display_mode: normalizeVoteDisplayMode((contest as any).vote_display_mode),
         stream_url: (contest as any).stream_url || '',
         stream_platform: (contest as any).stream_platform || 'youtube',
@@ -568,6 +570,7 @@ const ContestManagement = () => {
         brand_secondary_color: editForm.brand_secondary_color || '#f97316',
         brand_logo_url: editForm.brand_logo_url || null,
         is_live_voting: editForm.is_live_voting,
+        live_voting_show_votes: editForm.live_voting_show_votes,
         vote_display_mode: editForm.vote_display_mode,
         stream_url: editForm.stream_url || null,
         stream_platform: editForm.stream_platform || 'youtube',
@@ -1605,6 +1608,21 @@ const ContestManagement = () => {
                     onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, is_live_voting: checked }))}
                   />
                 </div>
+                {editForm.is_live_voting && (
+                  <div className="flex items-center justify-between border-t pt-6">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="live-voting-show-votes">Show contestant votes</Label>
+                      <p className="text-sm text-muted-foreground">
+                        On the Present Live Leaderboard, show vote totals or progress. Off shows ranks only.
+                      </p>
+                    </div>
+                    <Switch
+                      id="live-voting-show-votes"
+                      checked={editForm.live_voting_show_votes}
+                      onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, live_voting_show_votes: checked }))}
+                    />
+                  </div>
+                )}
               </CardContent>
             </Card>
 

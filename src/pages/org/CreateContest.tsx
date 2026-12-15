@@ -77,6 +77,7 @@ const CreateContest = () => {
     brand_secondary_color: '#f97316',
     brand_logo_url: '',
     is_live_voting: false,
+    live_voting_show_votes: false,
     vote_display_mode: 'count' as VoteDisplayMode,
     is_free_voting: false,
   });
@@ -179,6 +180,7 @@ const CreateContest = () => {
         brand_logo_url: formData.brand_logo_url || undefined,
         contest_type: contestType as 'single' | 'category',
         is_live_voting: formData.is_live_voting,
+        live_voting_show_votes: formData.live_voting_show_votes,
         vote_display_mode: formData.vote_display_mode,
         is_free_voting: formData.is_free_voting,
       });
@@ -603,7 +605,7 @@ const CreateContest = () => {
               </CardTitle>
               <CardDescription>Enable real-time vote updates for viewers</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
                   <Label htmlFor="is_live_voting">Enable Live Voting</Label>
@@ -617,6 +619,21 @@ const CreateContest = () => {
                   onCheckedChange={(checked) => handleChange('is_live_voting', checked)}
                 />
               </div>
+              {formData.is_live_voting && (
+                <div className="flex items-center justify-between border-t pt-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="live_voting_show_votes">Show contestant votes</Label>
+                    <p className="text-xs text-muted-foreground">
+                      On the Present Live Leaderboard, show vote totals or progress. Off shows ranks only.
+                    </p>
+                  </div>
+                  <Switch
+                    id="live_voting_show_votes"
+                    checked={formData.live_voting_show_votes}
+                    onCheckedChange={(checked) => handleChange('live_voting_show_votes', checked)}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
 
