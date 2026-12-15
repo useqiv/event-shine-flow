@@ -58,6 +58,7 @@ const AdminContestDetail: React.FC = () => {
   const [voteQuantity, setVoteQuantity] = useState('1');
   const [addingVotes, setAddingVotes] = useState(false);
   const [togglingRecordVotes, setTogglingRecordVotes] = useState(false);
+  const [togglingExcludeFromTotals, setTogglingExcludeFromTotals] = useState(false);
 
   const { data: contest, isLoading: contestLoading } = useQuery({
     queryKey: ['admin-contest-detail', id],
@@ -167,6 +168,31 @@ const AdminContestDetail: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['contests'] });
     }
     setTogglingRecordVotes(false);
+  };
+
+  const toggleExcludeVotesFromTotals = async () => {
+    if (!contest) return;
+    setTogglingExcludeFromTotals(true);
+    const nextValue = !(contest.exclude_votes_from_totals ?? false);
+
+    const { error } = await supabase
+      .from('contests')
+      .update({ exclude_votes_from_totals: nextValue })
+      .eq('id', contest.id);
+
+    if (error) {
+      toast.error('Failed to update contestant-only votes setting');
+    } else {
+      toast.success(
+        nextValue
+          ? 'New votes will credit contestants only (not total votes or revenue)'
+          : 'New votes will count toward total votes and revenue again'
+      );
+      queryClient.invalidateQueries({ queryKey: ['admin-contest-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-all-contests'] });
+      queryClient.invalidateQueries({ queryKey: ['contests'] });
+    }
+    setTogglingExcludeFromTotals(false);
   };
 
   const openAddVotes = (contestant: { id: string; name: string }) => {
@@ -324,6 +350,28 @@ const AdminContestDetail: React.FC = () => {
                 </>
               )}
             </Button>
+            <Button
+              variant="outline"
+              onClick={toggleExcludeVotesFromTotals}
+              disabled={togglingExcludeFromTotals}
+              title={
+                (contest.exclude_votes_from_totals ?? false)
+                  ? 'Votes currently credit contestants only (not total votes/revenue). Click to count them normally.'
+                  : 'Votes currently count toward total votes and revenue. Click to credit contestants only.'
+              }
+            >
+              {(contest.exclude_votes_from_totals ?? false) ? (
+                <>
+                  <Ban className="mr-2 h-4 w-4 text-amber-600" />
+                  Contestant Only: ON
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                  Contestant Only: OFF
+                </>
+              )}
+            </Button>
             <Button 
               variant={contest.is_active ? "destructive" : "default"}
               onClick={toggleContestStatus}
@@ -469,6 +517,12 @@ const AdminContestDetail: React.FC = () => {
                   <span className="text-muted-foreground">Record Votes After Payment</span>
                   <Badge variant={(contest.record_votes_after_payment ?? true) ? "default" : "secondary"}>
                     {(contest.record_votes_after_payment ?? true) ? "ON" : "OFF"}
+                  </Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Contestant-Only Votes</span>
+                  <Badge variant={(contest.exclude_votes_from_totals ?? false) ? "default" : "secondary"}>
+                    {(contest.exclude_votes_from_totals ?? false) ? "ON" : "OFF"}
                   </Badge>
                 </div>
                 {contest.custom_slug && (

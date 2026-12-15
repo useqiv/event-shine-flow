@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { getContestDisplayVotes } from '@/lib/contestVotes';
+import { getContestDisplayVotes, voteExcludedFromContestTotals } from '@/lib/contestVotes';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -101,11 +101,11 @@ const AdminContests: React.FC = () => {
       // Fetch votes (fee-free base amount when available)
       const { data: allVotes, error: votesError } = await supabase
         .from('votes')
-        .select('quantity, amount_paid, transaction_id, payment_method')
+        .select('quantity, amount_paid, transaction_id, payment_method, exclude_from_totals')
         .eq('contest_id', contest.id);
       if (votesError) throw votesError;
-      // Manually added (admin) votes are excluded from contest totals/revenue
-      const votes = (allVotes || []).filter((v: any) => v.payment_method !== 'admin');
+      // Admin / contestant-only votes are excluded from contest totals/revenue
+      const votes = (allVotes || []).filter((v: any) => !voteExcludedFromContestTotals(v));
 
       const baseAmountMap = await getBaseAmountsByTransactionId(
         votes?.map((v: any) => v.transaction_id) || []

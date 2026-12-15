@@ -17,6 +17,7 @@ import {
   type ContestantRecord,
   type AnalyticsResult,
 } from '@/lib/analyticsUtils';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 
 export interface ContestDetails {
   id: string;
@@ -86,7 +87,7 @@ export const useContestAnalyticsData = (contestId: string | undefined): UseConte
           supabase
             .from('votes_public')
             .select(
-              'id, user_id, guest_email, quantity, amount_paid, currency, payment_method, created_at, transaction_id, net_amount, platform_commission'
+              'id, user_id, guest_email, quantity, amount_paid, currency, payment_method, exclude_from_totals, created_at, transaction_id, net_amount, platform_commission'
             )
             .eq('contest_id', contestId),
           supabase
@@ -108,8 +109,8 @@ export const useContestAnalyticsData = (contestId: string | undefined): UseConte
         const contestData = contestRes.data;
         if (contestData) setContest(contestData);
 
-        // Manually added (admin) votes count for contestants only, not contest totals/analytics
-        const votes = (votesRes.data || []).filter((v) => v.payment_method !== 'admin');
+        // Admin / contestant-only votes count for contestants, not contest totals/analytics
+        const votes = (votesRes.data || []).filter((v) => !voteExcludedFromContestTotals(v));
         const contestants = contestantsRes.data || [];
         const contestVotePrice = Number(contestData?.vote_price) || 0;
 

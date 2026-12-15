@@ -8,6 +8,7 @@ import {
 } from '@/lib/baseAmount';
 import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
 import { normalizeRevenueByCurrency } from '@/lib/revenueByCurrency';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 
 type VoteRow = {
   amount_paid: number;
@@ -18,6 +19,7 @@ type VoteRow = {
   transaction_id: string | null;
   currency: string | null;
   payment_method?: string | null;
+  exclude_from_totals?: boolean | null;
 };
 
 export type ContestVoteRevenueMetrics = {
@@ -50,14 +52,14 @@ async function aggregateVoteRevenueForContests(contestIds: string[]) {
   const { data: votes, error } = await supabase
     .from('votes')
     .select(
-      'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method',
+      'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method, exclude_from_totals',
     )
     .in('contest_id', contestIds);
 
   if (error) throw error;
 
-  // Manually added (admin) votes count for contestants only, not contest totals/revenue
-  const voteRows = ((votes || []) as VoteRow[]).filter((v) => v.payment_method !== 'admin');
+  // Admin / contestant-only votes count for contestants, not contest totals/revenue
+  const voteRows = ((votes || []) as VoteRow[]).filter((v) => !voteExcludedFromContestTotals(v));
   const [convenienceFeeSettings, walletTxMap, voteOptionsRes] = await Promise.all([
     getConvenienceFeeSettings(),
     getWalletTransactionsByTransactionId(voteRows.map((v) => v.transaction_id)),

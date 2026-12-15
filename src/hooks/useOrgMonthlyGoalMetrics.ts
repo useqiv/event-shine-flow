@@ -15,6 +15,7 @@ import {
   stripConvenienceFeeFromGross,
 } from '@/lib/baseAmount';
 import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 import type { OrganizationSettings } from '@/hooks/useOrganization';
 
 export interface MonthlyGoalMetrics {
@@ -176,7 +177,7 @@ async function fetchMonthlyMetrics(
       supabase
         .from('votes')
         .select(
-          'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method, created_at',
+          'amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method, exclude_from_totals, created_at',
         )
         .in('contest_id', contestIds)
         .gte('created_at', startIso)
@@ -195,8 +196,8 @@ async function fetchMonthlyMetrics(
       );
     });
 
-    // Manually added (admin) votes never count toward revenue or goals
-    const paidVoteRows = (voteRows || []).filter((v: any) => v.payment_method !== 'admin');
+    // Admin / contestant-only votes never count toward revenue or goals
+    const paidVoteRows = (voteRows || []).filter((v: any) => !voteExcludedFromContestTotals(v));
     const walletTxMap = await getWalletTransactionsByTransactionId(
       paidVoteRows.map((v) => v.transaction_id),
     );

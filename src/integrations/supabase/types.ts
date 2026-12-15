@@ -734,6 +734,7 @@ export type Database = {
           title: string
           total_votes: number
           total_votes_display_offset: number
+          exclude_votes_from_totals: boolean
           updated_at: string
           vote_currency: string
           vote_amount: number
@@ -760,6 +761,7 @@ export type Database = {
           mobile_image_url?: string | null
           organization_id?: string | null
           record_votes_after_payment?: boolean
+          exclude_votes_from_totals?: boolean
           start_date: string
           stream_platform?: string | null
           stream_url?: string | null
@@ -792,6 +794,7 @@ export type Database = {
           mobile_image_url?: string | null
           organization_id?: string | null
           record_votes_after_payment?: boolean
+          exclude_votes_from_totals?: boolean
           start_date?: string
           stream_platform?: string | null
           stream_url?: string | null
@@ -3055,6 +3058,7 @@ export type Database = {
           contestant_id: string
           created_at: string
           currency: string | null
+          exclude_from_totals: boolean
           guest_email: string | null
           guest_name: string | null
           id: string
@@ -3072,6 +3076,7 @@ export type Database = {
           contestant_id: string
           created_at?: string
           currency?: string | null
+          exclude_from_totals?: boolean
           guest_email?: string | null
           guest_name?: string | null
           id?: string
@@ -3089,6 +3094,7 @@ export type Database = {
           contestant_id?: string
           created_at?: string
           currency?: string | null
+          exclude_from_totals?: boolean
           guest_email?: string | null
           guest_name?: string | null
           id?: string
@@ -4056,6 +4062,7 @@ export type Database = {
           contestant_id: string | null
           created_at: string | null
           currency: string | null
+          exclude_from_totals: boolean | null
           guest_email: string | null
           guest_name: string | null
           id: string | null
@@ -4073,6 +4080,7 @@ export type Database = {
           contestant_id?: string | null
           created_at?: string | null
           currency?: string | null
+          exclude_from_totals?: boolean | null
           guest_email?: never
           guest_name?: never
           id?: string | null
@@ -4089,6 +4097,7 @@ export type Database = {
           contestant_id?: string | null
           created_at?: string | null
           currency?: string | null
+          exclude_from_totals?: boolean | null
           guest_email?: never
           guest_name?: never
           id?: string | null

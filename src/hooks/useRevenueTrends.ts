@@ -10,6 +10,7 @@ import {
   resolveVotePaidRevenue,
 } from '@/lib/baseAmount';
 import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 
 interface DailyRevenue {
   date: string;
@@ -104,7 +105,7 @@ export const useRevenueTrends = (days: number = 30, currency?: string) => {
           supabase
             .from('votes')
             .select(
-              'amount_paid, net_amount, platform_commission, quantity, created_at, contest_id, transaction_id, currency, payment_method'
+              'amount_paid, net_amount, platform_commission, quantity, created_at, contest_id, transaction_id, currency, payment_method, exclude_from_totals'
             )
             .in('contest_id', contestIds)
             .gte('created_at', startDate.toISOString()),
@@ -122,8 +123,8 @@ export const useRevenueTrends = (days: number = 30, currency?: string) => {
           );
         });
 
-        // Manually added (admin) votes never count toward revenue
-        const paidVotes = (votes || []).filter((v: any) => v.payment_method !== 'admin');
+        // Admin / contestant-only votes never count toward revenue
+        const paidVotes = (votes || []).filter((v: any) => !voteExcludedFromContestTotals(v));
         const walletTxMap = await getWalletTransactionsByTransactionId(
           paidVotes.map((v) => v.transaction_id)
         );

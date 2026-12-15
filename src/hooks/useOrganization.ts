@@ -12,6 +12,7 @@ import {
 } from '@/lib/baseAmount';
 import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
 import { normalizeRevenueByCurrency } from '@/lib/revenueByCurrency';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 import {
   fetchPlatformCommissionSettings,
   resolveOrgCommissionRates,
@@ -531,7 +532,7 @@ export const useOrganizationStats = () => {
       if (contestIds.length > 0) {
         const { data: votes } = await supabase
           .from('votes')
-          .select('amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method')
+          .select('amount_paid, net_amount, platform_commission, quantity, contest_id, transaction_id, currency, payment_method, exclude_from_totals')
           .in('contest_id', contestIds);
 
         const walletTxMap = await getWalletTransactionsByTransactionId(
@@ -548,8 +549,8 @@ export const useOrganizationStats = () => {
         });
         
         votes?.forEach((v: any) => {
-          // Manually added (admin) votes count for the contestant only, not org totals/revenue
-          if (v.payment_method === 'admin') return;
+          // Admin / contestant-only votes count for contestant, not org totals/revenue
+          if (voteExcludedFromContestTotals(v)) return;
           const listingCurrency = contestCurrencyMap[v.contest_id] || 'NGN';
           const walletTx = v.transaction_id ? walletTxMap.get(v.transaction_id) : undefined;
           const paidCurrency = getPaidTransactionCurrency(

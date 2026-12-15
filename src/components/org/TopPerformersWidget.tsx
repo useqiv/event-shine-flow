@@ -16,7 +16,7 @@ import {
   stripConvenienceFeeFromGross,
 } from '@/lib/baseAmount';
 import { getPaidTransactionCurrency } from '@/components/ui/currency-selector';
-import { getContestDisplayVotes } from '@/lib/contestVotes';
+import { getContestDisplayVotes, voteExcludedFromContestTotals } from '@/lib/contestVotes';
 import { Trophy, Calendar, TrendingUp, Crown, Heart } from 'lucide-react';
 
 interface TopPerformer {
@@ -56,7 +56,7 @@ const TopPerformersWidget = () => {
           supabase
             .from('votes')
             .select(
-              'contest_id, amount_paid, net_amount, platform_commission, quantity, transaction_id, currency, payment_method'
+              'contest_id, amount_paid, net_amount, platform_commission, quantity, transaction_id, currency, payment_method, exclude_from_totals'
             )
             .in('contest_id', contestIds),
           supabase
@@ -74,8 +74,8 @@ const TopPerformersWidget = () => {
         });
 
         const revenueMap: Record<string, { revenue: number; votes: number }> = {};
-        // Manually added (admin) votes never count toward revenue or vote totals
-        const paidVotes = (votes || []).filter((v: any) => v.payment_method !== 'admin');
+        // Admin / contestant-only votes never count toward revenue or vote totals
+        const paidVotes = (votes || []).filter((v: any) => !voteExcludedFromContestTotals(v));
         const walletTxMap = await getWalletTransactionsByTransactionId(
           paidVotes.map((v) => v.transaction_id)
         );
