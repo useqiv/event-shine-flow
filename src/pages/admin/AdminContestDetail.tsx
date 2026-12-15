@@ -185,8 +185,8 @@ const AdminContestDetail: React.FC = () => {
     } else {
       toast.success(
         nextValue
-          ? 'New votes will credit contestants only (not total votes or revenue)'
-          : 'New votes will count toward total votes and revenue again'
+          ? 'New votes will credit contestants only (not total votes, revenue, or net revenue)'
+          : 'New votes will count toward total votes, revenue, and net revenue again'
       );
       queryClient.invalidateQueries({ queryKey: ['admin-contest-detail', id] });
       queryClient.invalidateQueries({ queryKey: ['admin-all-contests'] });
@@ -356,8 +356,8 @@ const AdminContestDetail: React.FC = () => {
               disabled={togglingExcludeFromTotals}
               title={
                 (contest.exclude_votes_from_totals ?? false)
-                  ? 'Votes currently credit contestants only (not total votes/revenue). Click to count them normally.'
-                  : 'Votes currently count toward total votes and revenue. Click to credit contestants only.'
+                  ? 'Votes currently credit contestants only (not total votes, revenue, or net revenue). Click to count them normally.'
+                  : 'Votes currently count toward total votes, revenue, and net revenue. Click to credit contestants only.'
               }
             >
               {(contest.exclude_votes_from_totals ?? false) ? (

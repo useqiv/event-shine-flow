@@ -344,7 +344,7 @@ const EditContestDialog: React.FC<EditContestDialogProps> = ({
               When Record Votes is off, payments still succeed but votes are not auto-added. Use Add Votes on the contest detail page to count them manually.
             </p>
             <p className="text-xs text-muted-foreground -mt-2">
-              When Contestant-Only Votes is on, paid votes still credit the contestant, but do not increase Total Votes or contest revenue.
+              When Contestant-Only Votes is on, paid votes still credit the contestant, but do not increase Total Votes, contest revenue, or net revenue.
             </p>
             <div className="flex justify-end gap-2 pt-4">
               <Button

@@ -120,6 +120,7 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
                 net_amount,
                 platform_commission,
                 payment_method,
+                exclude_from_totals,
                 created_at,
                 contestant_id,
                 user_id,
@@ -128,8 +129,9 @@ const EntityTransactionHistory: React.FC<EntityTransactionHistoryProps> = ({
                 transaction_id
               `)
               .eq('contest_id', entityId)
-              // Manually added (admin) votes are not payments; keep them out of transaction history
+              // Admin / contestant-only votes stay out of revenue transaction history
               .neq('payment_method', 'admin')
+              .eq('exclude_from_totals', false)
               .order('created_at', { ascending: false })
               .order('id', { ascending: false });
 

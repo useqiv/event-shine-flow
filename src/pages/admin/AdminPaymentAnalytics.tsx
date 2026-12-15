@@ -42,12 +42,15 @@ const AdminPaymentAnalytics = () => {
           id,
           transaction_id,
           payment_method,
+          exclude_from_totals,
           created_at,
           quantity,
           amount_paid,
           currency,
           contest:contests(vote_currency, vote_price)
         `)
+        .eq('exclude_from_totals', false)
+        .neq('payment_method', 'admin')
         .gte('created_at', startDate)
         .order('created_at', { ascending: true });
       

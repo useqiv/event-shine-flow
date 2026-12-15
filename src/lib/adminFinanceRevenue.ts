@@ -7,6 +7,7 @@ import {
   resolveVotePaidRevenue,
 } from '@/lib/baseAmount';
 import { normalizeRevenueByCurrency } from '@/lib/revenueByCurrency';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 
 const SUCCESS_TICKET_STATUSES = ['active', 'confirmed', 'used', 'completed'];
 
@@ -73,6 +74,8 @@ export async function fetchAdminFinanceOverview(options?: {
       amount_paid,
       net_amount,
       platform_commission,
+      payment_method,
+      exclude_from_totals,
       contest_id,
       created_at,
       contests!inner(vote_currency, vote_price)
@@ -132,7 +135,7 @@ export async function fetchAdminFinanceOverview(options?: {
   if (donationsRes.error) throw donationsRes.error;
   if (formsRes.error) throw formsRes.error;
 
-  const votes = votesRes.data || [];
+  const votes = (votesRes.data || []).filter((v: any) => !voteExcludedFromContestTotals(v));
   const tickets = ticketsRes.data || [];
   const donations = donationsRes.data || [];
   const forms = formsRes.data || [];

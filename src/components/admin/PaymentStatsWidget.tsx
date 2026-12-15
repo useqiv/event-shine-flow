@@ -29,10 +29,13 @@ const PaymentStatsWidget: React.FC = () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      const { data: todayVotes } = await supabase
+      const { data: todayVotesRaw } = await supabase
         .from('votes')
-        .select('amount_paid, payment_method, currency, contests(vote_currency)')
+        .select('amount_paid, payment_method, exclude_from_totals, currency, contests(vote_currency)')
+        .eq('exclude_from_totals', false)
+        .neq('payment_method', 'admin')
         .gte('created_at', today.toISOString());
+      const todayVotes = todayVotesRaw || [];
 
       const { data: todayTickets } = await supabase
         .from('tickets')

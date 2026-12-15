@@ -109,6 +109,8 @@ const OrgWallet = () => {
         const { data } = await supabase
           .from('votes')
           .select('*, currency, contests(title, vote_currency), contestants(name), transaction_id')
+          .eq('exclude_from_totals', false)
+          .neq('payment_method', 'admin')
           .in('contest_id', contestIds);
         votes = data || [];
       }

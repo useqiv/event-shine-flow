@@ -47,7 +47,9 @@ const DashboardComparisonWidget: React.FC = () => {
       const [currentVotes, currentTickets, currentUsers] = await Promise.all([
         supabase
           .from('votes')
-          .select('amount_paid')
+          .select('amount_paid, payment_method, exclude_from_totals')
+          .eq('exclude_from_totals', false)
+          .neq('payment_method', 'admin')
           .gte('created_at', dates.current.start.toISOString())
           .lte('created_at', dates.current.end.toISOString()),
         supabase
@@ -66,7 +68,9 @@ const DashboardComparisonWidget: React.FC = () => {
       const [previousVotes, previousTickets, previousUsers] = await Promise.all([
         supabase
           .from('votes')
-          .select('amount_paid')
+          .select('amount_paid, payment_method, exclude_from_totals')
+          .eq('exclude_from_totals', false)
+          .neq('payment_method', 'admin')
           .gte('created_at', dates.previous.start.toISOString())
           .lte('created_at', dates.previous.end.toISOString()),
         supabase

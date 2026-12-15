@@ -18,6 +18,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { generateRevenueReportPdf } from '@/lib/exportPdf';
 import { exportToCsv, formatDateForExport, formatCurrencyForExport } from '@/lib/exportCsv';
 import { getBaseAmountsByTransactionId } from '@/lib/baseAmount';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 import {
   fetchPlatformCommissionSettings,
   resolveOrgCommissionRates,
@@ -88,15 +89,17 @@ const AdminOrgReports: React.FC = () => {
         contestIds.length > 0
           ? await supabase
               .from('votes')
-              .select('contest_id, quantity, transaction_id')
+              .select('contest_id, quantity, transaction_id, payment_method, exclude_from_totals')
               .in('contest_id', contestIds)
           : { data: [] as any[], error: null };
       if (votesError) throw votesError;
 
+      const revenueVotes = (votes || []).filter((v: any) => !voteExcludedFromContestTotals(v));
+
       let voteBaseAmountMap = new Map<string, number>();
       try {
         voteBaseAmountMap = await getBaseAmountsByTransactionId(
-          votes?.map((v: any) => v.transaction_id) || []
+          revenueVotes.map((v: any) => v.transaction_id)
         );
       } catch (baseAmountError) {
         console.error('Failed to load vote base amounts for org reports:', baseAmountError);
@@ -182,7 +185,7 @@ const AdminOrgReports: React.FC = () => {
       const orgData: OrgRevenueData[] = profiles?.map(profile => {
         const orgContests = contests?.filter(c => c.organization_id === profile.id) || [];
         const orgContestIds = orgContests.map(c => c.id);
-        const orgVotes = votes?.filter(v => orgContestIds.includes(v.contest_id)) || [];
+        const orgVotes = revenueVotes.filter(v => orgContestIds.includes(v.contest_id));
         
         const orgEvents = events?.filter(e => e.organization_id === profile.id) || [];
         const orgEventIds = orgEvents.map(e => e.id);

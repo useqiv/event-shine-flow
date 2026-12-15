@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { voteExcludedFromContestTotals } from '@/lib/contestVotes';
 
 interface CurrencyRevenue {
   currency: string;
@@ -26,6 +27,8 @@ export const useMultiCurrencyRevenue = () => {
         .select(`
           amount_paid,
           currency,
+          payment_method,
+          exclude_from_totals,
           contests!inner(vote_currency)
         `);
 
@@ -54,8 +57,9 @@ export const useMultiCurrencyRevenue = () => {
       // Aggregate by currency
       const currencyMap: Record<string, CurrencyRevenue> = {};
 
-      // Process votes
+      // Process votes (skip admin / contestant-only — they must not inflate revenue/net)
       voteData?.forEach((vote: any) => {
+        if (voteExcludedFromContestTotals(vote)) return;
         const currency = vote.currency || vote.contests?.vote_currency || 'NGN';
         if (!currencyMap[currency]) {
           currencyMap[currency] = {

@@ -8,7 +8,7 @@ export const getContestDisplayVotes = (
   contest?: { total_votes_display_offset?: number | null } | null,
 ): number => Math.max(0, (Number(votes) || 0) + (Number(contest?.total_votes_display_offset) || 0));
 
-/** Manual admin votes and contestant-only paid votes — contestant yes, totals/revenue no. */
+/** Manual admin votes and contestant-only paid votes — contestant yes; totals/revenue/net no. */
 export function voteExcludedFromContestTotals(vote: {
   payment_method?: string | null;
   exclude_from_totals?: boolean | null;
