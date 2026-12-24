@@ -206,6 +206,11 @@ const ContestManagement = () => {
     return filtered;
   }, [contestants, searchQuery, sortBy, minVotes, maxVotes]);
 
+  const leaderboardMaxVotes = useMemo(() => {
+    if (!contestants?.length) return 1;
+    return Math.max(...contestants.map((c: any) => Number(c.vote_count) || 0), 1);
+  }, [contestants]);
+
   // Statistics for filtered contestants
   const filteredStats = useMemo(() => {
     if (filteredContestants.length === 0) {
@@ -1177,6 +1182,8 @@ const ContestManagement = () => {
                         contestId={id || ''}
                         contestTitle={contest?.title || ''}
                         brandPrimaryColor={editForm.brand_primary_color}
+                        voteDisplayMode={normalizeVoteDisplayMode((contest as any)?.vote_display_mode)}
+                        maxVotes={leaderboardMaxVotes}
                         onSelect={handleSelectContestant}
                         onEdit={handleEditContestant}
                         onDelete={(c) => {
@@ -1552,7 +1559,7 @@ const ContestManagement = () => {
             <Card>
               <CardHeader>
                 <CardTitle>Voting Display</CardTitle>
-                <CardDescription>Control how standing is shown to voters on your public contest pages</CardDescription>
+                <CardDescription>Control how standing is shown on contestant cards and leaderboards</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-3">

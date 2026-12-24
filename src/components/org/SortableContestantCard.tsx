@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Users, Vote, LinkIcon, Pencil, Camera, Trash2, GripVertical, QrCode, ImageIcon } from 'lucide-react';
 import { ContestantQRDialog } from './ContestantQRDialog';
+import { ContestantVoteDisplay } from '@/components/contest/ContestantVoteDisplay';
+import type { VoteDisplayMode } from '@/lib/voteDisplay';
 
 interface Contestant {
   id: string;
@@ -22,6 +24,8 @@ interface SortableContestantCardProps {
   contestId: string;
   contestTitle: string;
   brandPrimaryColor?: string;
+  voteDisplayMode?: VoteDisplayMode;
+  maxVotes?: number;
   onSelect: (id: string, selected: boolean) => void;
   onEdit: (contestant: Contestant) => void;
   onDelete: (contestant: Contestant) => void;
@@ -35,6 +39,8 @@ export const SortableContestantCard: React.FC<SortableContestantCardProps> = ({
   contestId,
   contestTitle,
   brandPrimaryColor,
+  voteDisplayMode = 'count',
+  maxVotes,
   onSelect,
   onEdit,
   onDelete,
@@ -113,12 +119,24 @@ export const SortableContestantCard: React.FC<SortableContestantCardProps> = ({
               </div>
             </div>
             <p className="text-sm text-muted-foreground line-clamp-2">{contestant.bio}</p>
-            <div className="flex items-center gap-2 mt-2">
-              <Vote className="h-4 w-4" style={brandPrimaryColor ? { color: brandPrimaryColor } : undefined} />
-              <span className="font-medium" style={brandPrimaryColor ? { color: brandPrimaryColor } : undefined}>
-                {contestant.vote_count.toLocaleString()} votes
-              </span>
-            </div>
+            {voteDisplayMode === 'progress_bar' ? (
+              <div className="mt-2">
+                <ContestantVoteDisplay
+                  mode="progress_bar"
+                  voteCount={contestant.vote_count}
+                  maxVotes={maxVotes}
+                  primaryColor={brandPrimaryColor}
+                  compact
+                />
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 mt-2">
+                <Vote className="h-4 w-4" style={brandPrimaryColor ? { color: brandPrimaryColor } : undefined} />
+                <span className="font-medium" style={brandPrimaryColor ? { color: brandPrimaryColor } : undefined}>
+                  {contestant.vote_count.toLocaleString()} votes
+                </span>
+              </div>
+            )}
           </div>
         </div>
         <div className="mt-3 pt-3 border-t grid grid-cols-3 gap-1">

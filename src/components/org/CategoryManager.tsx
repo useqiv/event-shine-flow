@@ -18,7 +18,9 @@ import {
   ContestCategory 
 } from '@/hooks/useContestCategories';
 import { useCreateContestant } from '@/hooks/useOrganization';
-import { useContestants } from '@/hooks/useContests';
+import { useContest, useContestants } from '@/hooks/useContests';
+import { ContestantVoteDisplay } from '@/components/contest/ContestantVoteDisplay';
+import { normalizeVoteDisplayMode } from '@/lib/voteDisplay';
 import { FolderPlus, Pencil, Trash2, GripVertical, Layers, ChevronDown, ChevronRight, UserPlus, Users } from 'lucide-react';
 import { 
   DndContext, 
@@ -43,6 +45,8 @@ interface SortableCategoryItemProps {
   isExpanded: boolean;
   onToggleExpanded: () => void;
   categoryContestants: any[];
+  voteDisplayMode: ReturnType<typeof normalizeVoteDisplayMode>;
+  maxVotes: number;
   onEdit: (category: ContestCategory) => void;
   onDelete: (category: ContestCategory) => void;
   onAddContestant: (categoryId: string) => void;
@@ -53,6 +57,8 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
   isExpanded,
   onToggleExpanded,
   categoryContestants,
+  voteDisplayMode,
+  maxVotes,
   onEdit,
   onDelete,
   onAddContestant,
@@ -151,7 +157,18 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                       )}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{contestant.name}</p>
-                        <p className="text-xs text-muted-foreground">{contestant.vote_count} votes</p>
+                        {voteDisplayMode === 'progress_bar' ? (
+                          <div className="mt-1">
+                            <ContestantVoteDisplay
+                              mode="progress_bar"
+                              voteCount={contestant.vote_count}
+                              maxVotes={maxVotes}
+                              compact
+                            />
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">{contestant.vote_count} votes</p>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -172,6 +189,9 @@ interface CategoryManagerProps {
 export const CategoryManager: React.FC<CategoryManagerProps> = ({ contestId }) => {
   const { data: categories, isLoading } = useContestCategories(contestId);
   const { data: contestants } = useContestants(contestId);
+  const { data: contest } = useContest(contestId);
+  const voteDisplayMode = normalizeVoteDisplayMode((contest as any)?.vote_display_mode);
+  const maxVotes = Math.max(...(contestants || []).map((c: any) => Number(c.vote_count) || 0), 1);
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
@@ -400,6 +420,8 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ contestId }) =
                     isExpanded={expandedCategories.has(category.id)}
                     onToggleExpanded={() => toggleExpanded(category.id)}
                     categoryContestants={getContestantsForCategory(category.id)}
+                    voteDisplayMode={voteDisplayMode}
+                    maxVotes={maxVotes}
                     onEdit={handleEdit}
                     onDelete={confirmDelete}
                     onAddContestant={setAddContestantCategoryId}
