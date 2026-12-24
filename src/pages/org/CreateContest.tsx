@@ -185,9 +185,13 @@ const CreateContest = () => {
         is_free_voting: formData.is_free_voting,
       });
       
-      // If category-based, navigate to contest management to add categories
-      if (contestType === 'category' && result?.id) {
-        navigate(`/org/contests/${result.id}?setup=categories`);
+      // Open contest management so the organizer can grab the contest QR immediately
+      if (result?.id) {
+        navigate(
+          contestType === 'category'
+            ? `/org/contests/${result.id}?setup=categories`
+            : `/org/contests/${result.id}`
+        );
       } else {
         navigate('/org/contests');
       }

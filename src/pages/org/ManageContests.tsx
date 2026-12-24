@@ -20,7 +20,8 @@ import { useOrganizationContests, useDuplicateContest, useDeleteContest } from '
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import MultiCurrencyRevenueSummary from '@/components/org/MultiCurrencyRevenueSummary';
-import { Trophy, PlusCircle, Calendar, Vote, Eye, Settings, Copy, Trash2 } from 'lucide-react';
+import { Trophy, PlusCircle, Calendar, Vote, Eye, Settings, Copy, Trash2, QrCode } from 'lucide-react';
+import { ContestQRDialog } from '@/components/org/ContestQRDialog';
 import { format } from 'date-fns';
 import { useAuth } from '@/contexts/AuthContext';
 import { useContestsRevenueByCurrency } from '@/hooks/useContestRevenueByCurrency';
@@ -35,6 +36,7 @@ const ManageContests = () => {
   const [contestToDelete, setContestToDelete] = useState<any>(null);
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [contestToCopy, setContestToCopy] = useState<any>(null);
+  const [qrContest, setQrContest] = useState<any>(null);
 
   const contestIds = contests?.map((c: { id: string }) => c.id) || [];
   const { data: contestRevenues } = useContestsRevenueByCurrency(contestIds);
@@ -188,6 +190,23 @@ const ManageContests = () => {
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setQrContest(contest)}
+                              aria-label={`QR code for ${contest.title}`}
+                            >
+                              <QrCode className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Contest QR code</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                       <Link to={`/contests/${contest.id}`}>
                         <Button variant="ghost" size="sm">
                           <Eye className="h-4 w-4" />
@@ -270,6 +289,16 @@ const ManageContests = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {qrContest && (
+        <ContestQRDialog
+          open={!!qrContest}
+          onOpenChange={(open) => !open && setQrContest(null)}
+          contestId={qrContest.id}
+          contestTitle={qrContest.title}
+          customSlug={qrContest.custom_slug || null}
+        />
+      )}
     </OrganizationLayout>
   );
 };

@@ -27,6 +27,7 @@ import {
 import { FraudAlertsCard } from '@/components/org/FraudAlertsCard';
 import EntityTransactionHistory from '@/components/org/EntityTransactionHistory';
 import { ShareCardGenerator } from '@/components/org/ShareCardGenerator';
+import { ContestQRDialog } from '@/components/org/ContestQRDialog';
 import { ContestEmbedGenerator } from '@/components/org/ContestEmbedGenerator';
 import { ContestBrandingForm } from '@/components/org/ContestBrandingForm';
 import { BrandingPreview } from '@/components/org/BrandingPreview';
@@ -65,7 +66,7 @@ import {
   sortableKeyboardCoordinates, 
   verticalListSortingStrategy 
 } from '@dnd-kit/sortable';
-import { Trophy, Users, Vote, PlusCircle, BarChart3, Download, ArrowLeft, Edit, Copy, Link as LinkIcon, Save, FileSpreadsheet, Share2, Pencil, Camera, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, Filter, TrendingUp, Award, PieChart, Info, DollarSign, Megaphone, Video, Radio } from 'lucide-react';
+import { Trophy, Users, Vote, PlusCircle, BarChart3, Download, ArrowLeft, Edit, Copy, Link as LinkIcon, Save, FileSpreadsheet, Share2, Pencil, Camera, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, Filter, TrendingUp, Award, PieChart, Info, DollarSign, Megaphone, Video, Radio, QrCode } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { format } from 'date-fns';
@@ -292,6 +293,7 @@ const ContestManagement = () => {
 
   // Share card state
   const [shareCardContestant, setShareCardContestant] = useState<any>(null);
+  const [contestQrOpen, setContestQrOpen] = useState(false);
 
   // Initialize edit form when contest data loads
   useEffect(() => {
@@ -778,6 +780,10 @@ const ContestManagement = () => {
             <Button variant="outline" size="sm" onClick={handleCopyLink}>
               <Copy className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Copy Link</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setContestQrOpen(true)} aria-label="Contest QR code">
+              <QrCode className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">QR Code</span>
             </Button>
             <Button
               size="sm"
@@ -1818,6 +1824,16 @@ const ContestManagement = () => {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {contest && (
+          <ContestQRDialog
+            open={contestQrOpen}
+            onOpenChange={setContestQrOpen}
+            contestId={contest.id}
+            contestTitle={contest.title}
+            customSlug={(contest as any)?.custom_slug || null}
+          />
+        )}
       </div>
     </OrganizationLayout>
   );

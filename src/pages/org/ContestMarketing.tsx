@@ -8,12 +8,14 @@ import { SocialPostingCard } from '@/components/org/SocialPostingCard';
 import { SocialAutoPostManager } from '@/components/org/SocialAutoPostManager';
 import { SocialAnalyticsCard } from '@/components/org/SocialAnalyticsCard';
 import { ContestShareCards } from '@/components/org/ContestShareCards';
+import { ContestQRPanel } from '@/components/contest/ContestQRPanel';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EntityInfluencerLinks } from '@/components/org/EntityInfluencerLinks';
 import { useContest, useContestants } from '@/hooks/useContests';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOrgPermissions } from '@/hooks/useOrgPermissions';
 import { useUserRole } from '@/hooks/useUserRole';
-import { ArrowLeft, Send, Calendar, BarChart3, Image, Link2, Trophy } from 'lucide-react';
+import { ArrowLeft, Send, Calendar, BarChart3, Image, Link2, Trophy, QrCode } from 'lucide-react';
 import { format } from 'date-fns';
 
 const ContestMarketing = () => {
@@ -118,6 +120,11 @@ const ContestMarketing = () => {
               <span className="hidden sm:inline">Auto-Posting</span>
               <span className="sm:hidden">Auto</span>
             </TabsTrigger>
+            <TabsTrigger value="qr" className="gap-2">
+              <QrCode className="h-4 w-4" />
+              <span className="hidden sm:inline">QR Code</span>
+              <span className="sm:hidden">QR</span>
+            </TabsTrigger>
             <TabsTrigger value="cards" className="gap-2">
               <Image className="h-4 w-4" />
               <span className="hidden sm:inline">Share Cards</span>
@@ -158,6 +165,25 @@ const ContestMarketing = () => {
               entityType="contest"
               entityTitle={contest.title}
             />
+          </TabsContent>
+
+          <TabsContent value="qr" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Contest QR Code</CardTitle>
+                <CardDescription>
+                  This QR code belongs only to {contest.title}. Scanning it opens this contest page. Print it on flyers, posters, or screens at the venue.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ContestQRPanel
+                  contestId={contest.id}
+                  contestTitle={contest.title}
+                  customSlug={contestWithBranding.custom_slug}
+                  size={220}
+                />
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="cards" className="space-y-6">

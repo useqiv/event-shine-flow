@@ -42,7 +42,9 @@ import {
   Plus,
   Ban,
   CheckCircle2,
+  QrCode,
 } from 'lucide-react';
+import { ContestQRDialog } from '@/components/org/ContestQRDialog';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -53,6 +55,7 @@ const AdminContestDetail: React.FC = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [contestQrOpen, setContestQrOpen] = useState(false);
   const [addVotesOpen, setAddVotesOpen] = useState(false);
   const [selectedContestant, setSelectedContestant] = useState<{ id: string; name: string } | null>(null);
   const [voteQuantity, setVoteQuantity] = useState('1');
@@ -323,6 +326,10 @@ const AdminContestDetail: React.FC = () => {
                 <Eye className="mr-2 h-4 w-4" />
                 View Public Page
               </Link>
+            </Button>
+            <Button variant="outline" onClick={() => setContestQrOpen(true)}>
+              <QrCode className="mr-2 h-4 w-4" />
+              QR Code
             </Button>
             <Button variant="outline" onClick={() => setEditDialogOpen(true)}>
               <Pencil className="mr-2 h-4 w-4" />
@@ -689,6 +696,16 @@ const AdminContestDetail: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      {contest && (
+        <ContestQRDialog
+          open={contestQrOpen}
+          onOpenChange={setContestQrOpen}
+          contestId={contest.id}
+          contestTitle={contest.title}
+          customSlug={contest.custom_slug || null}
+        />
+      )}
     </AdminLayout>
   );
 };

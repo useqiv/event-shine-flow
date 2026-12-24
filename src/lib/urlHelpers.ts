@@ -38,6 +38,14 @@ export const getContestUrl = (contestId: string, customSlug?: string | null, use
 };
 
 /**
+ * Unique QR destination for one contest. Always uses the contest ID so each
+ * contest keeps its own code even if the custom slug is added or changed later.
+ */
+export const getContestQrUrl = (contestId: string): string => {
+  return `${getOrigin(true)}/contests/${contestId}`;
+};
+
+/**
  * Generate contestant URL - uses contest's custom_slug if available
  */
 export const getContestantUrl = (

@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { CountdownTimer } from '@/components/ui/countdown-timer';
 import { ShareButtons } from '@/components/ui/share-buttons';
+import { ContestQRButton } from '@/components/contest/ContestQRButton';
 import { FollowButton } from '@/components/FollowButton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { ContestLiveSwipeStrip } from '@/components/contest/ContestLiveSwipeStrip';
@@ -426,6 +427,11 @@ const PublicContest = () => {
                   title={contest.title} 
                   description={contest.description || `Vote now in ${contest.title}`}
                   url={contestShareUrl}
+                />
+                <ContestQRButton
+                  contestId={contest.id}
+                  contestTitle={contest.title}
+                  customSlug={contest.custom_slug || slug || null}
                 />
               </div>
             </CardContent>

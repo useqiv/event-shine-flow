@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useRecordConversion } from '@/hooks/useInfluencerTracking';
 import { ShareButtons, ContestantShareButton } from '@/components/ui/share-buttons';
+import { ContestQRButton } from '@/components/contest/ContestQRButton';
 import { CountdownTimer } from '@/components/ui/countdown-timer';
 import PaymentModal from '@/components/PaymentModal';
 import { FavoriteButton } from '@/components/dashboard/FavoriteButton';
@@ -534,6 +535,11 @@ const ContestDetail = () => {
                 title={contest.title} 
                 description={contest.description || `Vote now in ${contest.title}`}
                 url={contestShareUrl}
+              />
+              <ContestQRButton
+                contestId={contest.id}
+                contestTitle={contest.title}
+                customSlug={(contest as any)?.custom_slug || null}
               />
             </div>
           </CardContent>
