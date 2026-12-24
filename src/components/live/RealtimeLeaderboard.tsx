@@ -175,7 +175,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
   }, [rankingSignature, ranked]);
 
   return (
-    <div className={cn(compact ? 'space-y-2' : 'space-y-4', className)}>
+    <div className={cn(compact ? 'space-y-3' : 'space-y-4', className)}>
       {showLiveBadge ? (
         <div className="flex items-center justify-between gap-3">
           <Badge className="bg-red-500 text-white animate-pulse">
@@ -187,7 +187,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
           </p>
         </div>
       ) : (
-        <p className={cn('text-muted-foreground', compact ? 'text-[11px]' : 'text-xs')}>
+        <p className="text-xs text-muted-foreground">
           Positions update as votes come in
         </p>
       )}
@@ -200,7 +200,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
         <div
           className={
             compact
-              ? 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 gap-1.5 sm:gap-2'
+              ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 gap-2 sm:gap-3'
               : 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3'
           }
         >
@@ -219,7 +219,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                 className={cn(
                   'relative flex flex-col items-center text-center will-change-transform',
                   compact
-                    ? 'gap-1 rounded-lg border border-border/60 bg-card px-1.5 py-2'
+                    ? 'gap-2 rounded-xl border border-border/60 bg-card p-3'
                     : 'gap-3 rounded-xl border border-border/60 bg-card p-4',
                   isAnimating && 'ring-2 ring-green-500/70 bg-green-500/5',
                   delta === 'up' && 'ring-2 ring-emerald-500/40',
@@ -239,7 +239,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   className={cn(
                     'absolute rounded-full flex items-center justify-center font-bold text-white',
                     compact
-                      ? 'top-1.5 left-1.5 w-5 h-5 text-[10px]'
+                      ? 'top-2 left-2 w-6 h-6 text-[11px]'
                       : 'top-3 left-3 w-7 h-7 text-xs',
                   )}
                   style={{
@@ -260,7 +260,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   <span
                     className={cn(
                       'absolute inline-flex items-center gap-0.5 font-semibold',
-                      compact ? 'top-1.5 right-1.5 text-[10px]' : 'top-3 right-3 text-[11px]',
+                      compact ? 'top-2 right-2 text-[11px]' : 'top-3 right-3 text-[11px]',
                       delta === 'up' ? 'text-emerald-600' : 'text-rose-600',
                     )}
                   >
@@ -272,7 +272,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                 <div
                   className={cn(
                     'rounded-full bg-muted overflow-hidden ring-1 ring-border/50',
-                    compact ? 'h-11 w-11 mt-0.5' : 'h-16 w-16 mt-1',
+                    compact ? 'h-14 w-14 mt-1' : 'h-16 w-16 mt-1',
                   )}
                 >
                   {contestant.photo_url ? (
@@ -283,7 +283,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                     />
                   ) : (
                     <div className="h-full w-full flex items-center justify-center">
-                      <User className={cn('text-muted-foreground', compact ? 'h-5 w-5' : 'h-7 w-7')} />
+                      <User className={cn('text-muted-foreground', compact ? 'h-6 w-6' : 'h-7 w-7')} />
                     </div>
                   )}
                 </div>
@@ -292,14 +292,14 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   <p
                     className={cn(
                       'font-semibold px-0.5',
-                      compact ? 'text-[11px] leading-tight line-clamp-2 min-h-[2.1em]' : 'truncate px-1',
+                      compact ? 'text-xs leading-snug line-clamp-2 min-h-[2.3em]' : 'truncate px-1',
                     )}
                     title={contestant.name}
                   >
                     {contestant.name}
                   </p>
                   {isAnimating && (
-                    <p className={cn('text-green-600 font-medium', compact ? 'text-[10px]' : 'text-[11px]')}>
+                    <p className="text-[11px] text-green-600 font-medium">
                       Vote surge
                     </p>
                   )}

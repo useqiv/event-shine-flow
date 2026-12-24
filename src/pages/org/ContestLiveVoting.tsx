@@ -140,7 +140,7 @@ const ContestLiveVoting = () => {
       )}
 
       <div
-        className="px-3 py-2 sm:px-4 text-white"
+        className="px-3 py-3 sm:px-4 text-white"
         style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
       >
         <div className="mx-auto w-full flex items-center justify-between gap-3">
@@ -149,16 +149,16 @@ const ContestLiveVoting = () => {
               <img
                 src={logoUrl}
                 alt={`${contest.title} logo`}
-                className="h-9 sm:h-10 w-auto max-w-[120px] object-contain rounded-md bg-white/15 p-1"
+                className="h-10 sm:h-12 w-auto max-w-[130px] object-contain rounded-md bg-white/15 p-1"
               />
             ) : (
-              <div className="h-9 w-9 rounded-md bg-white/20 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-md bg-white/20 flex items-center justify-center shrink-0">
                 <Trophy className="h-5 w-5" />
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-bold truncate">{contest.title}</h1>
-              <p className="text-xs text-white/85">Live Voting Leaderboard</p>
+              <h1 className="text-lg sm:text-xl font-bold truncate">{contest.title}</h1>
+              <p className="text-xs sm:text-sm text-white/85">Live Voting Leaderboard</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -189,7 +189,7 @@ const ContestLiveVoting = () => {
         </div>
       </div>
 
-      <div className="mx-auto w-full p-2 sm:p-3">
+      <div className="mx-auto w-full p-3 sm:p-4">
         {!isLiveVotingEnabled && (
           <div className="mb-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800">
             Live Voting is off in contest settings. Enable <strong>Live Voting (Real-time)</strong> so public viewers also get live standings animations.
