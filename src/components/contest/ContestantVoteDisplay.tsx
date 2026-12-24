@@ -16,6 +16,7 @@ export interface ContestantVoteDisplayProps {
   primaryColor?: string;
   className?: string;
   showIcon?: boolean;
+  compact?: boolean;
 }
 
 export const ContestantVoteDisplay: React.FC<ContestantVoteDisplayProps> = ({
@@ -26,10 +27,11 @@ export const ContestantVoteDisplay: React.FC<ContestantVoteDisplayProps> = ({
   primaryColor,
   className,
   showIcon = true,
+  compact = false,
 }) => {
   if (!isPublicVotes) {
     return (
-      <span className={cn('text-sm text-muted-foreground', className)}>
+      <span className={cn(compact ? 'text-xs' : 'text-sm', 'text-muted-foreground', className)}>
         Votes hidden
       </span>
     );
@@ -38,10 +40,10 @@ export const ContestantVoteDisplay: React.FC<ContestantVoteDisplayProps> = ({
   if (mode === 'progress_bar') {
     const percent = getVoteProgressPercent(voteCount, maxVotes ?? voteCount);
     return (
-      <div className={cn('w-full min-w-[80px] max-w-[140px]', className)}>
+      <div className={cn('w-full', compact ? 'min-w-[56px] max-w-[96px]' : 'min-w-[80px] max-w-[140px]', className)}>
         <Progress
           value={percent}
-          className="h-2"
+          className={compact ? 'h-1.5' : 'h-2'}
           style={
             primaryColor
               ? ({ ['--progress-background' as string]: `${primaryColor}30` } as React.CSSProperties)
@@ -53,8 +55,8 @@ export const ContestantVoteDisplay: React.FC<ContestantVoteDisplayProps> = ({
   }
 
   return (
-    <span className={cn('flex items-center gap-1 text-sm text-muted-foreground', className)}>
-      {showIcon && <Vote className="h-4 w-4 shrink-0" />}
+    <span className={cn('flex items-center gap-1 text-muted-foreground', compact ? 'text-[11px]' : 'text-sm', className)}>
+      {showIcon && <Vote className={cn('shrink-0', compact ? 'h-3 w-3' : 'h-4 w-4')} />}
       <span>{voteCount.toLocaleString()} votes</span>
     </span>
   );

@@ -27,6 +27,7 @@ interface RealtimeLeaderboardProps {
   secondaryColor?: string;
   showLiveBadge?: boolean;
   hideVotes?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
@@ -39,6 +40,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
   secondaryColor = '#f97316',
   showLiveBadge = true,
   hideVotes = false,
+  compact = false,
   className,
 }) => {
   const voteDisplayMode = normalizeVoteDisplayMode(voteDisplayModeProp);
@@ -173,7 +175,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
   }, [rankingSignature, ranked]);
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn(compact ? 'space-y-2' : 'space-y-4', className)}>
       {showLiveBadge ? (
         <div className="flex items-center justify-between gap-3">
           <Badge className="bg-red-500 text-white animate-pulse">
@@ -185,7 +187,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
           </p>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className={cn('text-muted-foreground', compact ? 'text-[11px]' : 'text-xs')}>
           Positions update as votes come in
         </p>
       )}
@@ -195,7 +197,13 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
           No contestants yet
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div
+          className={
+            compact
+              ? 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 gap-1.5 sm:gap-2'
+              : 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3'
+          }
+        >
           {ranked.map((contestant, index) => {
             const delta = rankDeltas[contestant.id] || 'same';
             const isAnimating = animatingVotes[contestant.id];
@@ -209,7 +217,10 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   else rowRefs.current.delete(contestant.id);
                 }}
                 className={cn(
-                  'relative flex flex-col items-center text-center gap-3 rounded-xl border border-border/60 bg-card p-4 will-change-transform',
+                  'relative flex flex-col items-center text-center will-change-transform',
+                  compact
+                    ? 'gap-1 rounded-lg border border-border/60 bg-card px-1.5 py-2'
+                    : 'gap-3 rounded-xl border border-border/60 bg-card p-4',
                   isAnimating && 'ring-2 ring-green-500/70 bg-green-500/5',
                   delta === 'up' && 'ring-2 ring-emerald-500/40',
                   delta === 'down' && 'ring-2 ring-rose-500/30',
@@ -225,7 +236,12 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                 }
               >
                 <span
-                  className="absolute top-3 left-3 w-7 h-7 rounded-full flex items-center justify-center font-bold text-white text-xs"
+                  className={cn(
+                    'absolute rounded-full flex items-center justify-center font-bold text-white',
+                    compact
+                      ? 'top-1.5 left-1.5 w-5 h-5 text-[10px]'
+                      : 'top-3 left-3 w-7 h-7 text-xs',
+                  )}
                   style={{
                     backgroundColor:
                       index === 0
@@ -243,7 +259,8 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                 {(delta === 'up' || delta === 'down') && (
                   <span
                     className={cn(
-                      'absolute top-3 right-3 inline-flex items-center gap-0.5 text-[11px] font-semibold',
+                      'absolute inline-flex items-center gap-0.5 font-semibold',
+                      compact ? 'top-1.5 right-1.5 text-[10px]' : 'top-3 right-3 text-[11px]',
                       delta === 'up' ? 'text-emerald-600' : 'text-rose-600',
                     )}
                   >
@@ -252,7 +269,12 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                   </span>
                 )}
 
-                <div className="h-16 w-16 rounded-full bg-muted overflow-hidden ring-1 ring-border/50 mt-1">
+                <div
+                  className={cn(
+                    'rounded-full bg-muted overflow-hidden ring-1 ring-border/50',
+                    compact ? 'h-11 w-11 mt-0.5' : 'h-16 w-16 mt-1',
+                  )}
+                >
                   {contestant.photo_url ? (
                     <img
                       src={contestant.photo_url}
@@ -261,17 +283,25 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                     />
                   ) : (
                     <div className="h-full w-full flex items-center justify-center">
-                      <User className="h-7 w-7 text-muted-foreground" />
+                      <User className={cn('text-muted-foreground', compact ? 'h-5 w-5' : 'h-7 w-7')} />
                     </div>
                   )}
                 </div>
 
-                <div className="min-w-0 w-full space-y-1">
-                  <p className="font-semibold truncate px-1" title={contestant.name}>
+                <div className={cn('min-w-0 w-full', compact ? 'space-y-0.5' : 'space-y-1')}>
+                  <p
+                    className={cn(
+                      'font-semibold px-0.5',
+                      compact ? 'text-[11px] leading-tight line-clamp-2 min-h-[2.1em]' : 'truncate px-1',
+                    )}
+                    title={contestant.name}
+                  >
                     {contestant.name}
                   </p>
                   {isAnimating && (
-                    <p className="text-[11px] text-green-600 font-medium">Vote surge</p>
+                    <p className={cn('text-green-600 font-medium', compact ? 'text-[10px]' : 'text-[11px]')}>
+                      Vote surge
+                    </p>
                   )}
                 </div>
 
@@ -288,6 +318,7 @@ export const RealtimeLeaderboard: React.FC<RealtimeLeaderboardProps> = ({
                       maxVotes={maxVotes}
                       isPublicVotes={contestant.is_public_votes !== false}
                       primaryColor={primaryColor}
+                      compact={compact}
                     />
                   </div>
                 )}
