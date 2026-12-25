@@ -1,3 +1,5 @@
+import { formatCurrency as formatOrgCurrency } from '@/components/ui/currency-selector';
+
 /**
  * Simple PDF generation utility using browser's print functionality
  * Creates a styled HTML page that can be printed/saved as PDF
@@ -618,15 +620,30 @@ export const generateContestReportPdf = (input: {
   commissionRate: number;
   commissionAmount: number;
   netRevenue: number;
+  revenueLines?: Array<{
+    currency: string;
+    totalRevenue: number;
+    commissionAmount: number;
+    netRevenue: number;
+  }>;
   topContestants: Array<{ name: string; votes: number; revenue: number }>;
 }) => {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: input.currency || 'NGN',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatAmount = (amount: number, currencyCode: string) =>
+    formatOrgCurrency(amount, currencyCode || input.currency || 'NGN');
+  const formatCurrency = (amount: number) => formatAmount(amount, input.currency || 'NGN');
+  const revenueLines =
+    input.revenueLines && input.revenueLines.length > 0
+      ? input.revenueLines
+      : [
+          {
+            currency: input.currency || 'NGN',
+            totalRevenue: input.totalRevenue || 0,
+            commissionAmount: input.commissionAmount || 0,
+            netRevenue: input.netRevenue || 0,
+          },
+        ];
+  const multiCurrency = revenueLines.length > 1;
+  const logoUrl = `${window.location.origin}/logo.png`;
 
   const rows = input.topContestants
     .map(
@@ -640,6 +657,57 @@ export const generateContestReportPdf = (input: {
   `
     )
     .join('');
+
+  const summaryCards = multiCurrency
+    ? `
+      <div class="grid" style="grid-template-columns: 1fr;">
+        <div class="card">
+          <h3>Total Votes</h3>
+          <div class="val">${Number(input.totalVotes || 0).toLocaleString()}</div>
+        </div>
+      </div>
+      ${revenueLines
+        .map(
+          (line) => `
+        <div class="section-title">${escapeHtml(line.currency)}</div>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="card">
+            <h3>Total Revenue</h3>
+            <div class="val">${escapeHtml(formatAmount(line.totalRevenue || 0, line.currency))}</div>
+          </div>
+          <div class="card">
+            <h3>Commission (${Number(input.commissionRate || 0).toFixed(2)}%)</h3>
+            <div class="val negative">${escapeHtml(formatAmount(line.commissionAmount || 0, line.currency))}</div>
+          </div>
+          <div class="card">
+            <h3>Net Revenue</h3>
+            <div class="val positive">${escapeHtml(formatAmount(line.netRevenue || 0, line.currency))}</div>
+          </div>
+        </div>
+      `,
+        )
+        .join('')}
+    `
+    : `
+      <div class="grid">
+        <div class="card">
+          <h3>Total Votes</h3>
+          <div class="val">${Number(input.totalVotes || 0).toLocaleString()}</div>
+        </div>
+        <div class="card">
+          <h3>Total Revenue</h3>
+          <div class="val">${escapeHtml(formatAmount(revenueLines[0].totalRevenue || 0, revenueLines[0].currency))}</div>
+        </div>
+        <div class="card">
+          <h3>Commission (${Number(input.commissionRate || 0).toFixed(2)}%)</h3>
+          <div class="val negative">${escapeHtml(formatAmount(revenueLines[0].commissionAmount || 0, revenueLines[0].currency))}</div>
+        </div>
+        <div class="card">
+          <h3>Net Revenue</h3>
+          <div class="val positive">${escapeHtml(formatAmount(revenueLines[0].netRevenue || 0, revenueLines[0].currency))}</div>
+        </div>
+      </div>
+    `;
 
   const html = `
     <!DOCTYPE html>
@@ -660,6 +728,12 @@ export const generateContestReportPdf = (input: {
           margin-bottom: 28px;
           padding-bottom: 16px;
           border-bottom: 3px solid #2563eb;
+        }
+        .brand-logo {
+          height: 52px;
+          width: auto;
+          display: block;
+          margin: 0 auto 14px auto;
         }
         .header h1 { margin: 0; font-size: 26px; font-weight: 800; }
         .header .sub { margin-top: 8px; color: #6b7280; font-size: 13px; }
@@ -733,13 +807,21 @@ export const generateContestReportPdf = (input: {
           color: #9ca3af;
           font-size: 11px;
         }
+        .footer-logo {
+          height: 24px;
+          width: auto;
+          display: block;
+          margin: 0 auto 8px auto;
+        }
         @media print {
           body { padding: 0; }
+          img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       </style>
     </head>
     <body>
       <div class="header">
+        <img class="brand-logo" src="${escapeHtml(logoUrl)}" alt="Useqiv" />
         <h1>Contest Report</h1>
         <div class="sub">${escapeHtml(input.contestTitle)}${input.contestCategory ? ` • ${escapeHtml(input.contestCategory)}` : ''}</div>
         <div class="pill">${escapeHtml(input.statusLabel)}</div>
@@ -755,24 +837,7 @@ export const generateContestReportPdf = (input: {
         <div><span class="k">Currency</span><br />${escapeHtml(input.currency || 'NGN')}</div>
       </div>
 
-      <div class="grid">
-        <div class="card">
-          <h3>Total Votes</h3>
-          <div class="val">${Number(input.totalVotes || 0).toLocaleString()}</div>
-        </div>
-        <div class="card">
-          <h3>Total Revenue</h3>
-          <div class="val">${escapeHtml(formatCurrency(input.totalRevenue || 0))}</div>
-        </div>
-        <div class="card">
-          <h3>Commission (${Number(input.commissionRate || 0).toFixed(2)}%)</h3>
-          <div class="val negative">${escapeHtml(formatCurrency(input.commissionAmount || 0))}</div>
-        </div>
-        <div class="card">
-          <h3>Net Revenue</h3>
-          <div class="val positive">${escapeHtml(formatCurrency(input.netRevenue || 0))}</div>
-        </div>
-      </div>
+      ${summaryCards}
 
       <div class="section-title">Top Contestants</div>
       <table>
@@ -790,6 +855,7 @@ export const generateContestReportPdf = (input: {
       </table>
 
       <div class="footer">
+        <img class="footer-logo" src="${escapeHtml(logoUrl)}" alt="Useqiv" />
         Useqiv Admin • Confidential
       </div>
     </body>
@@ -801,9 +867,23 @@ export const generateContestReportPdf = (input: {
     printWindow.document.write(html);
     printWindow.document.close();
     printWindow.onload = () => {
-      setTimeout(() => {
-        printWindow.print();
-      }, 500);
+      const images = Array.from(printWindow.document.images);
+      const printWhenReady = () => {
+        setTimeout(() => {
+          printWindow.print();
+        }, 300);
+      };
+      Promise.all(
+        images.map(
+          (img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise<void>((resolve) => {
+                  img.onload = () => resolve();
+                  img.onerror = () => resolve();
+                }),
+        ),
+      ).then(printWhenReady);
     };
   }
 };

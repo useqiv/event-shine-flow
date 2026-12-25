@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { getContestDisplayVotes, voteExcludedFromContestTotals } from '@/lib/contestVotes';
+import { getContestDisplayVotes } from '@/lib/contestVotes';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,9 +27,16 @@ import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
-import { getBaseAmountsByTransactionId } from '@/lib/baseAmount';
-import { fetchPlatformCommissionSettings } from '@/lib/platformCommission';
+import {
+  fetchPlatformCommissionSettings,
+  resolveOrgCommissionRates,
+} from '@/lib/platformCommission';
 import { generateContestReportPdf } from '@/lib/exportPdf';
+import { getContestVoteRevenueMetrics } from '@/hooks/useContestRevenueByCurrency';
+import {
+  applyCommissionToRevenueByCurrency,
+  getActiveRevenueCurrencies,
+} from '@/lib/revenueByCurrency';
 
 const AdminContests: React.FC = () => {
   const { data: contests, isLoading } = useAdminContests();
@@ -85,7 +92,7 @@ const AdminContests: React.FC = () => {
     try {
       const { data: contest, error: contestError } = await supabase
         .from('contests')
-        .select('id, title, category, start_date, end_date, is_active, vote_price, vote_currency, organization_id, commission_rate')
+        .select('id, title, category, start_date, end_date, is_active, vote_price, vote_currency, organization_id, total_votes_display_offset')
         .eq('id', contestId)
         .single();
 
@@ -98,64 +105,45 @@ const AdminContests: React.FC = () => {
         .eq('id', contest.organization_id)
         .maybeSingle();
 
-      // Fetch votes (fee-free base amount when available)
-      const { data: allVotes, error: votesError } = await supabase
-        .from('votes')
-        .select('quantity, amount_paid, transaction_id, payment_method, exclude_from_totals')
-        .eq('contest_id', contest.id);
-      if (votesError) throw votesError;
-      // Admin / contestant-only votes are excluded from contest totals/revenue
-      const votes = (allVotes || []).filter((v: any) => !voteExcludedFromContestTotals(v));
+      // Match org panel: same counted votes, fee-free paid revenue, and display offset
+      const metrics = await getContestVoteRevenueMetrics(contest.id);
+      const listingCurrency = contest.vote_currency || 'NGN';
+      const totalVotes = getContestDisplayVotes(metrics.totalVotes, contest);
 
-      const baseAmountMap = await getBaseAmountsByTransactionId(
-        votes?.map((v: any) => v.transaction_id) || []
-      );
-
-      // Fallback pricing that is fee-free (do not fall back to amount_paid, which may include convenience fee)
-      const { data: voteOptions } = await supabase
-        .from('contest_vote_options')
-        .select('vote_quantity, price')
-        .eq('contest_id', contest.id);
-      const voteOptionPriceMap = new Map<string, number>();
-      voteOptions?.forEach((o: any) => {
-        voteOptionPriceMap.set(String(o.vote_quantity), Number(o.price) || 0);
-      });
-
-      const totalVotes = (votes || []).reduce((sum: number, v: any) => sum + (Number(v.quantity) || 0), 0);
-      const totalRevenue = (votes || []).reduce((sum: number, v: any) => {
-        const qty = Number(v.quantity) || 0;
-        const optionPrice = voteOptionPriceMap.get(String(qty));
-        const votePrice = Number(contest.vote_price) || 0;
-        const base =
-          baseAmountMap.get(v.transaction_id) ??
-          optionPrice ??
-          (votePrice > 0 ? votePrice * qty : 0);
-        return sum + (Number(base) || 0);
-      }, 0);
-
-      // Commission rate: contest override -> org approval -> platform default
-      let commissionRate =
-        contest.commission_rate != null ? Number(contest.commission_rate) || 0 : NaN;
-
-      if (!Number.isFinite(commissionRate)) {
-        const { data: approval } = await supabase
+      const [{ data: approval }, platformSettings] = await Promise.all([
+        supabase
           .from('organization_approvals')
           .select('vote_commission_rate, special_commission_rate')
           .eq('organization_id', contest.organization_id)
-          .maybeSingle();
-        commissionRate = Number(approval?.vote_commission_rate ?? approval?.special_commission_rate);
-      }
+          .maybeSingle(),
+        fetchPlatformCommissionSettings(),
+      ]);
+      const { voteCommissionRate: commissionRate } = resolveOrgCommissionRates(
+        platformSettings,
+        approval,
+      );
 
-      if (!Number.isFinite(commissionRate)) {
-        const platformSettings = await fetchPlatformCommissionSettings();
-        commissionRate =
-          platformSettings.vote_commission_percentage ||
-          platformSettings.platform_commission_percentage ||
-          10;
-      }
-
-      const commissionAmount = totalRevenue * (commissionRate / 100);
-      const netRevenue = totalRevenue - commissionAmount;
+      const netByCurrency = applyCommissionToRevenueByCurrency(
+        metrics.grossByCurrency,
+        commissionRate,
+      );
+      const currencies = getActiveRevenueCurrencies(metrics.grossByCurrency, listingCurrency);
+      const revenueLines = currencies.map((currency) => {
+        const totalRevenue = metrics.grossByCurrency[currency] || 0;
+        const netRevenue = netByCurrency[currency] || 0;
+        return {
+          currency,
+          totalRevenue,
+          commissionAmount: totalRevenue - netRevenue,
+          netRevenue,
+        };
+      });
+      const primaryLine = revenueLines[0] || {
+        currency: listingCurrency,
+        totalRevenue: 0,
+        commissionAmount: 0,
+        netRevenue: 0,
+      };
 
       // Top contestants
       const { data: contestants, error: contestantsError } = await supabase
@@ -182,13 +170,14 @@ const AdminContests: React.FC = () => {
         statusLabel: getContestStatusLabel(contest),
         startDate: format(new Date(contest.start_date), 'MMM d, yyyy'),
         endDate: format(new Date(contest.end_date), 'MMM d, yyyy'),
-        currency: contest.vote_currency || 'NGN',
+        currency: listingCurrency,
         votePrice,
         totalVotes,
-        totalRevenue,
+        totalRevenue: primaryLine.totalRevenue,
         commissionRate,
-        commissionAmount,
-        netRevenue,
+        commissionAmount: primaryLine.commissionAmount,
+        netRevenue: primaryLine.netRevenue,
+        revenueLines,
         topContestants,
       });
       toast.success('Contest report ready for download');

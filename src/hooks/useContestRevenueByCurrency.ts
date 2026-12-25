@@ -137,27 +137,29 @@ async function aggregateVoteRevenueForContests(contestIds: string[]) {
   return result;
 }
 
+const EMPTY_CONTEST_REVENUE: ContestVoteRevenueMetrics = {
+  grossByCurrency: {},
+  totalVotes: 0,
+  listingVoteQuantity: 0,
+  listingCatalogGross: 0,
+};
+
+/** Same vote/revenue aggregation the org contest panel uses. */
+export async function getContestVoteRevenueMetrics(
+  contestId: string,
+): Promise<ContestVoteRevenueMetrics> {
+  const map = await aggregateVoteRevenueForContests([contestId]);
+  return map[contestId] || EMPTY_CONTEST_REVENUE;
+}
+
 export function useContestRevenueByCurrency(contestId: string | undefined) {
   const query = useQuery({
     queryKey: ['contest-revenue-by-currency', contestId],
     queryFn: async () => {
       if (!contestId) {
-        return {
-          grossByCurrency: {} as Record<string, number>,
-          totalVotes: 0,
-          listingVoteQuantity: 0,
-          listingCatalogGross: 0,
-        };
+        return EMPTY_CONTEST_REVENUE;
       }
-      const map = await aggregateVoteRevenueForContests([contestId]);
-      return (
-        map[contestId] || {
-          grossByCurrency: {},
-          totalVotes: 0,
-          listingVoteQuantity: 0,
-          listingCatalogGross: 0,
-        }
-      );
+      return getContestVoteRevenueMetrics(contestId);
     },
     enabled: !!contestId,
   });
