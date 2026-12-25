@@ -344,7 +344,7 @@ const ContestAnalytics = () => {
                             <span className="font-medium truncate">{contestant.name}</span>
                           </div>
                           <span className="text-sm text-muted-foreground shrink-0">
-                            {contestant.votes.toLocaleString()} votes ({contestant.percentage.toFixed(1)}%)
+                            {contestant.percentage.toFixed(1)}%
                           </span>
                         </div>
                         <div className="h-2 bg-muted rounded-full overflow-hidden">
