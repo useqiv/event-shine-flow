@@ -645,16 +645,20 @@ export const generateContestReportPdf = (input: {
   const multiCurrency = revenueLines.length > 1;
   const logoUrl = `${window.location.origin}/logo.png`;
 
+  const reportTotalVotes = Math.max(0, Number(input.totalVotes) || 0);
   const rows = input.topContestants
     .map(
-      (c, idx) => `
+      (c, idx) => {
+        const votes = Math.min(Math.max(0, Number(c.votes) || 0), reportTotalVotes);
+        return `
     <tr>
       <td style="padding: 10px 8px; border: 1px solid #e5e7eb;">${idx + 1}</td>
       <td style="padding: 10px 8px; border: 1px solid #e5e7eb;">${escapeHtml(c.name)}</td>
-      <td style="padding: 10px 8px; border: 1px solid #e5e7eb; text-align: right;">${Number(c.votes || 0).toLocaleString()}</td>
+      <td style="padding: 10px 8px; border: 1px solid #e5e7eb; text-align: right;">${votes.toLocaleString()}</td>
       <td style="padding: 10px 8px; border: 1px solid #e5e7eb; text-align: right; font-weight: 600;">${escapeHtml(formatCurrency(c.revenue || 0))}</td>
     </tr>
-  `
+  `;
+      },
     )
     .join('');
 

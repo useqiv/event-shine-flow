@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { getContestDisplayVotes } from '@/lib/contestVotes';
+import {
+  allocateContestantVotesToTotal,
+  getContestDisplayVotes,
+  voteExcludedFromContestTotals,
+} from '@/lib/contestVotes';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -145,22 +149,55 @@ const AdminContests: React.FC = () => {
         netRevenue: 0,
       };
 
-      // Top contestants
+      // Top contestants — counted votes only, then kept within the report Total Votes
       const { data: contestants, error: contestantsError } = await supabase
         .from('contestants')
-        .select('name, vote_count')
-        .eq('contest_id', contest.id)
-        .order('vote_count', { ascending: false })
-        .limit(10);
+        .select('id, name, vote_count')
+        .eq('contest_id', contest.id);
       if (contestantsError) throw contestantsError;
 
+      const voteRows: Array<{
+        contestant_id: string | null;
+        quantity: number | null;
+        payment_method: string | null;
+        exclude_from_totals: boolean | null;
+      }> = [];
+      const votePageSize = 1000;
+      for (let from = 0; ; from += votePageSize) {
+        const { data, error: votesError } = await supabase
+          .from('votes')
+          .select('contestant_id, quantity, payment_method, exclude_from_totals')
+          .eq('contest_id', contest.id)
+          .range(from, from + votePageSize - 1);
+        if (votesError) throw votesError;
+        voteRows.push(...(data || []));
+        if (!data || data.length < votePageSize) break;
+      }
+
+      const countedVotesByContestant = new Map<string, number>();
+      voteRows.forEach((vote) => {
+        if (!vote.contestant_id || voteExcludedFromContestTotals(vote)) return;
+        countedVotesByContestant.set(
+          vote.contestant_id,
+          (countedVotesByContestant.get(vote.contestant_id) || 0) + (Number(vote.quantity) || 0),
+        );
+      });
+
       const votePrice = Number(contest.vote_price) || 0;
-      const topContestants =
-        contestants?.map((c: any) => ({
+      const reportContestants = allocateContestantVotesToTotal(
+        (contestants || []).map((c: any) => ({
           name: c.name || 'Unknown',
-          votes: Number(c.vote_count) || 0,
-          revenue: (Number(c.vote_count) || 0) * votePrice,
-        })) || [];
+          votes: countedVotesByContestant.get(c.id) || 0,
+        })),
+        totalVotes,
+      )
+        .sort((a, b) => b.votes - a.votes)
+        .slice(0, 10);
+      const topContestants = reportContestants.map((c) => ({
+        name: c.name,
+        votes: Math.min(c.votes, totalVotes),
+        revenue: Math.min(c.votes, totalVotes) * votePrice,
+      }));
 
       generateContestReportPdf({
         contestTitle: contest.title || 'Untitled Contest',
